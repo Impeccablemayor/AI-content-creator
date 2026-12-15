@@ -68,6 +68,7 @@ export function IdeaGenerationDialog({
             >
               <option value="LinkedIn">LinkedIn</option>
               <option value="X">X</option>
+              <option value="Facebook">Facebook</option>
             </select>
           </Field>
           <Field label="Number of ideas" htmlFor={countId} hint="Choose between 1 and 20.">

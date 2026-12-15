@@ -876,6 +876,14 @@ public sealed class ScheduledPostProcessorTests
             DateTime claimedAt,
             PublishFailureReason reason,
             DateTime failedAt,
+            bool clearAttemptMarker,
+            CancellationToken cancellationToken) =>
+            Task.FromResult(true);
+
+        public Task<bool> TryBeginPublishAttemptAsync(
+            Guid contentPostId,
+            DateTime claimedAt,
+            DateTime attemptStartedAt,
             CancellationToken cancellationToken) =>
             Task.FromResult(true);
     }

@@ -339,7 +339,7 @@ public sealed class SocialAccountServiceTests
     }
 
     [Theory]
-    [InlineData("facebook")]
+    [InlineData("threads")]
     [InlineData("instagram")]
     [InlineData("tiktok")]
     [InlineData("")]
@@ -357,7 +357,7 @@ public sealed class SocialAccountServiceTests
         using var harness = new Harness(Guid.NewGuid());
 
         await Assert.ThrowsAsync<UnsupportedSocialPlatformException>(
-            () => harness.Service.CompleteAsync("facebook", "code", "state", CancellationToken.None));
+            () => harness.Service.CompleteAsync("tiktok", "code", "state", CancellationToken.None));
     }
 
     [Fact]

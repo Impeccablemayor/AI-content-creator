@@ -28,6 +28,11 @@ const platforms: Array<{ id: ContentPlatform; name: string; description: string 
     name: "X",
     description: "Authorize the workspace to connect an X account.",
   },
+  {
+    id: "Facebook",
+    name: "Facebook",
+    description: "Authorize the workspace to connect a Facebook Page.",
+  },
 ];
 
 function errorMessage(error: unknown): string {
@@ -72,7 +77,7 @@ function ConnectionsWorkspace({ workspaceId }: { workspaceId: string }) {
       <header className="ideas-page-heading">
         <div>
           <p className="eyebrow">WORKSPACE / DISTRIBUTION</p>
-          <h1 className="mt-3 text-[clamp(34px,4.1vw,58px)] font-medium leading-[1.02] tracking-[-0.065em] text-[#22211d]">
+          <h1 className="mt-3 text-[clamp(34px,4.1vw,58px)] font-medium leading-[1.02] tracking-[-0.065em] text-[var(--text-1)]">
             Connected channels.
           </h1>
           <p className="ideas-page-intro">
@@ -89,46 +94,42 @@ function ConnectionsWorkspace({ workspaceId }: { workspaceId: string }) {
         <p className="ideas-page-error" role="alert">{errorMessage(disconnect.error)}</p>
       ) : null}
 
-      <section className="grid gap-5 border-b border-[#d7d2c8] py-7 md:grid-cols-2" aria-labelledby="supported-platforms">
+      <section className="mt-8 grid gap-4 md:grid-cols-2" aria-labelledby="supported-platforms">
         <h2 id="supported-platforms" className="sr-only">Supported social platforms</h2>
         {platforms.map((platform) => (
-          <article key={platform.id} className="min-w-0 border-t border-[#d7d2c8] pt-4">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <p className="eyebrow">SUPPORTED PLATFORM</p>
-                <h3 className="mt-2 text-xl font-medium tracking-[-0.04em] text-[#2d2b26]">{platform.name}</h3>
-                <p className="mt-2 text-sm leading-6 text-[#706d66]">{platform.description}</p>
-              </div>
-              <Button
-                type="button"
-                variant="secondary"
-                busy={connect.isPending}
-                disabled={connect.isPending}
-                onClick={() => connect.mutate(platform.id, {
-                  onSuccess: (result) => window.location.assign(result.authorizationUrl),
-                })}
-              >
-                Connect {platform.name}
-              </Button>
+          <article key={platform.id} className="platform-card">
+            <div className="platform-card-body">
+              <p className="eyebrow">SUPPORTED PLATFORM</p>
+              <h3 className="platform-card-name">{platform.name}</h3>
+              <p className="platform-card-description">{platform.description}</p>
             </div>
+            <Button
+              type="button"
+              variant="secondary"
+              busy={connect.isPending}
+              disabled={connect.isPending}
+              onClick={() => connect.mutate(platform.id, {
+                onSuccess: (result) => window.location.assign(result.authorizationUrl),
+              })}
+            >
+              Connect {platform.name}
+            </Button>
           </article>
         ))}
       </section>
 
-      <section className="pt-7" aria-labelledby="account-list-title">
-        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#d7d2c8] pb-4">
+      <section className="mt-8" aria-labelledby="account-list-title">
+        <div className="section-head">
           <div>
             <p className="eyebrow">AUTHORIZATION</p>
-            <h2 id="account-list-title" className="mt-2 text-xl font-medium tracking-[-0.04em] text-[#2d2b26]">
-              Workspace accounts
-            </h2>
+            <h2 id="account-list-title">Workspace accounts</h2>
           </div>
           {accounts.isSuccess ? (
-            <span className="text-xs text-[#77736a]">{accounts.data.length} returned by the API</span>
+            <span className="section-head-meta">{accounts.data.length} returned by the API</span>
           ) : null}
         </div>
         {accounts.isPending ? (
-          <p className="py-7 text-sm text-[#77736a]" role="status">Loading connected accounts…</p>
+          <p className="py-7 text-sm text-[var(--text-3)]" role="status">Loading connected accounts…</p>
         ) : accounts.isError ? (
           <div className="py-6">
             <ErrorState
@@ -143,22 +144,22 @@ function ConnectionsWorkspace({ workspaceId }: { workspaceId: string }) {
             description="Connect LinkedIn or X to create a workspace authorization. Actual publishing availability depends on the backend worker and platform permissions."
           />
         ) : (
-          <ul className="m-0 list-none p-0">
+          <ul className="grid gap-3 mt-4 m-0 list-none p-0">
             {accounts.data.map((account) => (
-              <li key={account.id} className="grid min-w-0 gap-4 border-b border-[#e3ded4] py-5 md:grid-cols-[minmax(0,1fr)_minmax(160px,0.55fr)_auto] md:items-center">
+              <li key={account.id} className="account-card">
                 <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-base font-medium text-[#302e29]">
+                  <div className="account-card-headline">
+                    <h3 className="account-card-name">
                       {account.displayName || account.username || account.platform}
                     </h3>
                     <Badge tone={statusTone(account.status)}>{account.status}</Badge>
                   </div>
-                  <p className="mt-1 break-all text-xs text-[#77736a]">
+                  <p className="account-card-handle">
                     {account.platform}{account.username ? ` · @${account.username.replace(/^@/, "")}` : ""}
                   </p>
                   {account.profileUrl ? (
                     <a
-                      className="mt-2 inline-block text-xs text-[#685437] underline underline-offset-4"
+                      className="account-card-profile-link"
                       href={account.profileUrl}
                       target="_blank"
                       rel="noreferrer"
@@ -167,20 +168,22 @@ function ConnectionsWorkspace({ workspaceId }: { workspaceId: string }) {
                     </a>
                   ) : null}
                 </div>
-                <div className="text-xs leading-5 text-[#77736a]">
-                  <span className="block">Connected {formatDate(account.connectedAt)}</span>
-                  <span className="block">Authorization expires {formatDate(account.tokenExpiresAt)}</span>
+                <div className="account-card-meta">
+                  <span>Connected {formatDate(account.connectedAt)}</span>
+                  <span>Authorization expires {formatDate(account.tokenExpiresAt)}</span>
                 </div>
-                <Button type="button" variant="quiet" onClick={() => setSelectedAccount(account)}>
-                  Disconnect
-                </Button>
+                <div className="account-card-actions">
+                  <Button type="button" variant="quiet" onClick={() => setSelectedAccount(account)}>
+                    Disconnect
+                  </Button>
+                </div>
               </li>
             ))}
           </ul>
         )}
       </section>
 
-      <p className="mt-8 border-t border-[#d7d2c8] pt-4 text-xs leading-5 text-[#77736a]">
+      <p className="mt-8 pt-5 text-xs leading-5 text-[var(--text-3)] border-t border-[var(--border-1)]">
         Authorization and account metadata come from the workspace-scoped social API. This page does not expose tokens or claim that a platform is ready to publish unless the backend reports its account state.
       </p>
 
@@ -189,7 +192,7 @@ function ConnectionsWorkspace({ workspaceId }: { workspaceId: string }) {
         title="Disconnect social account?"
         onClose={() => setSelectedAccount(null)}
       >
-        <p className="text-sm leading-6 text-[#625e56]">
+        <p className="text-sm leading-6 text-[var(--text-2)]">
           {selectedAccount
             ? `This removes the stored authorization for ${selectedAccount.displayName || selectedAccount.username || selectedAccount.platform}.`
             : "This removes the stored workspace authorization."}

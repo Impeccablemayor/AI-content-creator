@@ -1,3 +1,4 @@
+using Api.Configuration;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.Extensions.Configuration;
@@ -10,11 +11,17 @@ public sealed class AppDbContextFactory : IDesignTimeDbContextFactory<AppDbConte
     {
         var basePath = Directory.GetCurrentDirectory();
 
+        var environmentName =
+            Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT")
+            ?? "Development";
+
+        LocalDotEnvLoader.LoadIfPresent(environmentName, basePath);
+
         var configuration = new ConfigurationBuilder()
             .SetBasePath(basePath)
             .AddJsonFile("appsettings.json", optional: false)
             .AddJsonFile(
-                "appsettings.Development.json",
+                $"appsettings.{environmentName}.json",
                 optional: true)
             .AddEnvironmentVariables()
             .Build();

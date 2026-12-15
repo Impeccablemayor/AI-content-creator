@@ -11,12 +11,21 @@ public sealed class ScheduledPostDbStore(AppDbContext dbContext) : IScheduledPos
         int limit,
         CancellationToken cancellationToken)
     {
+        // Parking is modelled by PublishFailureReason, not the write-ahead
+        // marker: the reason means "a human must look at this," and every
+        // writer that moves a post back into the queue (schedule, reschedule,
+        // cancel, publish-now, successful publish) already clears the reason
+        // atomically. A stranded row with the marker set but no reason — the
+        // worker crashed between the marker write and recording an outcome —
+        // is deliberately re-claimable, so the next attempt can record an
+        // honest OutcomeUnknown instead of staying silently excluded.
         return await dbContext.ContentPosts
             .AsNoTracking()
             .Where(post =>
                 post.Status == Domain.Enums.ContentPostStatus.Scheduled &&
                 post.ScheduledAt != null &&
-                post.ScheduledAt <= now)
+                post.ScheduledAt <= now &&
+                post.PublishFailureReason == null)
             .OrderBy(post => post.ScheduledAt)
             .Select(post => new ScheduledPostCandidate(
                 post.Id,
@@ -45,6 +54,7 @@ public sealed class ScheduledPostDbStore(AppDbContext dbContext) : IScheduledPos
             .Where(post =>
                 post.Id == contentPostId &&
                 post.Status == Domain.Enums.ContentPostStatus.Scheduled &&
+                post.PublishFailureReason == null &&
                 (post.PublishClaimedAt == null || post.PublishClaimedAt <= claimExpiredBefore))
             .ExecuteUpdateAsync(
                 setters => setters
@@ -74,6 +84,7 @@ public sealed class ScheduledPostDbStore(AppDbContext dbContext) : IScheduledPos
                     .SetProperty(post => post.Status, ContentPostStatus.Scheduled)
                     .SetProperty(post => post.ScheduledAt, now)
                     .SetProperty(post => post.PublishClaimedAt, now)
+                    .SetProperty(post => post.PublishAttemptStartedAt, (DateTime?)null)
                     .SetProperty(post => post.PublishFailureReason, (PublishFailureReason?)null)
                     .SetProperty(post => post.UpdatedAt, now),
                 cancellationToken);
@@ -100,6 +111,7 @@ public sealed class ScheduledPostDbStore(AppDbContext dbContext) : IScheduledPos
                     .SetProperty(post => post.Status, ContentPostStatus.Approved)
                     .SetProperty(post => post.ScheduledAt, (DateTime?)null)
                     .SetProperty(post => post.PublishClaimedAt, (DateTime?)null)
+                    .SetProperty(post => post.PublishAttemptStartedAt, (DateTime?)null)
                     .SetProperty(post => post.PublishFailureReason, (PublishFailureReason?)null)
                     .SetProperty(post => post.UpdatedAt, now),
                 cancellationToken);
@@ -128,8 +140,33 @@ public sealed class ScheduledPostDbStore(AppDbContext dbContext) : IScheduledPos
                     .SetProperty(post => post.Status, ContentPostStatus.Scheduled)
                     .SetProperty(post => post.ScheduledAt, scheduledAt)
                     .SetProperty(post => post.PublishClaimedAt, (DateTime?)null)
+                    .SetProperty(post => post.PublishAttemptStartedAt, (DateTime?)null)
                     .SetProperty(post => post.PublishFailureReason, (PublishFailureReason?)null)
                     .SetProperty(post => post.UpdatedAt, now),
+                cancellationToken);
+
+        return affected == 1;
+    }
+
+    public async Task<bool> TryBeginPublishAttemptAsync(
+        Guid contentPostId,
+        DateTime claimedAt,
+        DateTime attemptStartedAt,
+        CancellationToken cancellationToken)
+    {
+        // The marker only writes while this worker still holds the claim and
+        // no earlier attempt left a marker behind. An ambiguous attempt that
+        // kept its marker blocks any later attempt from reaching the platform,
+        // so the two guards together are the duplicate-publish barrier.
+        var affected = await dbContext.ContentPosts
+            .Where(post =>
+                post.Id == contentPostId &&
+                post.Status == Domain.Enums.ContentPostStatus.Scheduled &&
+                post.PublishClaimedAt == claimedAt &&
+                post.PublishAttemptStartedAt == null)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(post => post.PublishAttemptStartedAt, attemptStartedAt),
                 cancellationToken);
 
         return affected == 1;
@@ -193,6 +230,7 @@ public sealed class ScheduledPostDbStore(AppDbContext dbContext) : IScheduledPos
                     .SetProperty(post => post.PublishedExternalPostId, externalPostId)
                     .SetProperty(post => post.PublishFailureReason, (PublishFailureReason?)null)
                     .SetProperty(post => post.PublishClaimedAt, (DateTime?)null)
+                    .SetProperty(post => post.PublishAttemptStartedAt, (DateTime?)null)
                     .SetProperty(post => post.UpdatedAt, publishedAt),
                 cancellationToken);
 
@@ -204,8 +242,30 @@ public sealed class ScheduledPostDbStore(AppDbContext dbContext) : IScheduledPos
         DateTime claimedAt,
         PublishFailureReason reason,
         DateTime failedAt,
+        bool clearAttemptMarker,
         CancellationToken cancellationToken)
     {
+        // Two variants of the same conditional write, because
+        // ExecuteUpdateAsync's setter chain cannot be built conditionally
+        // without reflection. Both are matched on claim so a worker whose
+        // claim expired cannot overwrite a result.
+        if (clearAttemptMarker)
+        {
+            var clearedAffected = await dbContext.ContentPosts
+                .Where(post =>
+                    post.Id == contentPostId &&
+                    post.Status == Domain.Enums.ContentPostStatus.Scheduled &&
+                    post.PublishClaimedAt == claimedAt)
+                .ExecuteUpdateAsync(
+                    setters => setters
+                        .SetProperty(post => post.PublishFailureReason, reason)
+                        .SetProperty(post => post.PublishAttemptStartedAt, (DateTime?)null)
+                        .SetProperty(post => post.UpdatedAt, failedAt),
+                    cancellationToken);
+
+            return clearedAffected == 1;
+        }
+
         var affected = await dbContext.ContentPosts
             .Where(post =>
                 post.Id == contentPostId &&

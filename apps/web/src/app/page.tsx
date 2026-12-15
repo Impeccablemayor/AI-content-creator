@@ -72,11 +72,20 @@ export default function HomePage() {
 
   return (
     <main className="ideas-page">
-      <header className="ideas-page-heading">
-        <div className="flex flex-wrap items-end justify-between gap-5">
+      <header
+        className="ideas-page-heading gradient-mesh motion-fade-in"
+        style={{
+          borderRadius: 20,
+          padding: "36px 32px 28px",
+          marginBottom: 16,
+          border: "1px solid var(--border-1)",
+          borderBottom: "1px solid var(--border-1)",
+        }}
+      >
+        <div className="flex flex-wrap items-end justify-between gap-5 motion-fade-up">
           <div>
             <p className="eyebrow">MAYORX / WORKSPACE</p>
-            <h1 className="mt-3 text-[clamp(34px,4.1vw,58px)] font-medium leading-[1.02] tracking-[-0.065em] text-[#22211d]">
+            <h1 className="mt-3 text-[clamp(34px,4.1vw,58px)] font-medium leading-[1.02] tracking-[-0.065em] text-[var(--text-1)]">
               A clear line from strategy to publish.
             </h1>
             <p className="ideas-page-intro">
@@ -86,43 +95,41 @@ export default function HomePage() {
             </p>
           </div>
         </div>
-        <div className="grid gap-0 border-t border-[#e1ddd4] sm:grid-cols-3">
+        <div className="foundations motion-stagger mt-7">
           {foundations.map(({ label, state }) => (
-            <div key={label} className="flex items-center justify-between border-b border-[#e1ddd4] py-3 sm:mr-5 sm:border-b-0 sm:border-r sm:pr-5">
-              <span className="text-xs text-[#625e56]">{label} foundation</span>
+            <div key={label} className="foundation-item">
+              <span className="foundation-label">{label} foundation</span>
               <Badge tone={state.tone}>{state.label}</Badge>
             </div>
           ))}
         </div>
       </header>
 
-      <section className="grid gap-8 border-b border-[#d7d2c8] py-7 md:grid-cols-[0.75fr_1.25fr]" aria-labelledby="content-at-a-glance">
+      <section className="grid gap-8 border-b border-[var(--border-1)] py-7 md:grid-cols-[0.75fr_1.25fr]" aria-labelledby="content-at-a-glance">
         <div>
           <p className="eyebrow">LIVE WORKSPACE STATE</p>
-          <h2 id="content-at-a-glance" className="mt-2 text-xl font-medium tracking-[-0.04em] text-[#2d2b26]">
+          <h2 id="content-at-a-glance" className="mt-2 text-xl font-medium tracking-[-0.04em] text-[var(--text-1)]">
             Content at a glance
           </h2>
-          <p className="mt-2 max-w-sm text-sm leading-6 text-[#77736a]">
+          <p className="mt-2 max-w-sm text-sm leading-6 text-[var(--text-3)]">
             Counts are derived from the current workspace&apos;s real idea and post responses.
           </p>
         </div>
         {posts.isPending ? (
-          <p className="text-sm text-[#77736a]" role="status">Loading workspace content…</p>
+          <p className="text-sm text-[var(--text-3)]" role="status">Loading workspace content…</p>
         ) : posts.isError ? (
           <ErrorState message={posts.error.message} onRetry={() => void posts.refetch()} />
         ) : (
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
+          <dl className="stat-tiles motion-stagger">
             {(["Draft", "Approved", "Scheduled", "Published", "Rejected"] as ContentPostStatus[]).map((status) => (
-              <div className="border-t border-[#d7d2c8] pt-3" key={status}>
-                <dt className="text-xs text-[#77736a]">{status}</dt>
-                <dd className="mt-1 text-2xl font-medium tracking-[-0.04em] text-[#302e29]">
-                  {countStatus(status, postItems)}
-                </dd>
+              <div className="stat-tile" key={status}>
+                <dt className="stat-tile-label">{status}</dt>
+                <dd className="stat-tile-value">{countStatus(status, postItems)}</dd>
               </div>
             ))}
-            <div className="border-t border-[#d7d2c8] pt-3">
-              <dt className="text-xs text-[#77736a]">Ideas to review</dt>
-              <dd className="mt-1 text-2xl font-medium tracking-[-0.04em] text-[#302e29]">
+            <div className="stat-tile">
+              <dt className="stat-tile-label">Ideas to review</dt>
+              <dd className="stat-tile-value">
                 {ideasPending ? "…" : ideas.isError ? "—" : ideas.data.filter((idea) => idea.status === "Suggested").length}
               </dd>
             </div>
@@ -131,26 +138,29 @@ export default function HomePage() {
       </section>
 
       {ideas.isError ? (
-        <p className="border-b border-[#d7d2c8] py-3 text-xs text-[#914a42]" role="status">
+        <p className="border-b border-[var(--border-2)] py-3 text-xs text-[var(--danger)]" role="status">
           Idea counts are unavailable: {ideas.error.message}
           <button type="button" className="ml-2 underline" onClick={() => void ideas.refetch()}>Retry</button>
         </p>
       ) : null}
 
-      <section className="grid gap-7 border-b border-[#d7d2c8] py-7 lg:grid-cols-[0.72fr_1.28fr]" aria-labelledby="workflow-heading">
+      <section className="grid gap-7 border-b border-[var(--border-1)] py-7 lg:grid-cols-[0.72fr_1.28fr]" aria-labelledby="workflow-heading">
         <div>
           <p className="eyebrow">THE WORKFLOW</p>
-          <h2 id="workflow-heading" className="mt-2 text-xl font-medium tracking-[-0.04em] text-[#2d2b26]">
+          <h2 id="workflow-heading" className="mt-2 text-xl font-medium tracking-[-0.04em] text-[var(--text-1)]">
             Move the work forward
           </h2>
+          <p className="mt-2 max-w-sm text-sm leading-6 text-[var(--text-3)]">
+            Each step opens its workspace with the relevant drafts, decisions, or schedule.
+          </p>
         </div>
-        <ol className="m-0 grid list-none gap-0 p-0 sm:grid-cols-2">
+        <ol className="workflow-steps motion-stagger m-0 list-none p-0">
           {workflow.map((step) => (
-            <li key={step.href} className="border-t border-[#d7d2c8] sm:mr-5">
-              <Link href={step.href} className="block py-4 text-inherit no-underline transition-colors hover:bg-[#ebe8e0]">
-                <span className="font-mono text-[10px] text-[#8d887e]">{step.step}</span>
-                <span className="ml-3 text-base font-medium text-[#302e29]">{step.title}</span>
-                <span className="mt-2 block text-sm leading-6 text-[#77736a]">{step.description}</span>
+            <li key={step.href}>
+              <Link href={step.href} className="workflow-step">
+                <span className="workflow-step-number">{step.step}</span>
+                <span className="workflow-step-title">{step.title}</span>
+                <span className="workflow-step-description">{step.description}</span>
               </Link>
             </li>
           ))}
@@ -158,14 +168,14 @@ export default function HomePage() {
       </section>
 
       <section className="pt-7" aria-labelledby="scheduled-content">
-        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#d7d2c8] pb-4">
+        <div className="flex flex-wrap items-end justify-between gap-3 pb-4">
           <div>
             <p className="eyebrow">PUBLISHING QUEUE</p>
-            <h2 id="scheduled-content" className="mt-2 text-xl font-medium tracking-[-0.04em] text-[#2d2b26]">
+            <h2 id="scheduled-content" className="mt-2 text-xl font-medium tracking-[-0.04em] text-[var(--text-1)]">
               Next scheduled
             </h2>
           </div>
-          <Link className="text-xs font-medium text-[#685437] underline underline-offset-4" href="/content/calendar">
+          <Link className="text-xs font-medium text-[var(--accent-500)] underline underline-offset-4" href="/content/calendar">
             Open publishing
           </Link>
         </div>
@@ -176,13 +186,16 @@ export default function HomePage() {
             action={<Link className="button button-secondary" href="/content/drafts">Review drafts</Link>}
           />
         ) : posts.isSuccess ? (
-          <ul className="m-0 list-none p-0">
+          <ul className="queue-list">
             {scheduled.map((post) => (
-              <li key={post.id} className="grid min-w-0 gap-2 border-b border-[#e3ded4] py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-                <p className="line-clamp-2 break-words text-sm leading-6 text-[#302e29]">
+              <li key={post.id} className="queue-row">
+                <p className="queue-row-primary m-0">
                   {post.content || post.hook || "Content text unavailable"}
                 </p>
-                <p className="text-xs text-[#77736a]">{post.platform} · {formatDate(post.scheduledAt ?? post.createdAt)}</p>
+                <p className="queue-row-meta m-0">
+                  <span className="queue-row-platform">{post.platform}</span>
+                  <span>{formatDate(post.scheduledAt ?? post.createdAt)}</span>
+                </p>
               </li>
             ))}
           </ul>

@@ -8,11 +8,18 @@ public sealed record SocialTokenResponse(
     DateTime? ExpiresAt,
     IReadOnlyList<string> Scopes);
 
+/// <param name="PageAccessToken">
+/// Replacement access token to store for later publish and metrics calls,
+/// used by platforms (such as Facebook) where the usable token is scoped to
+/// the account identifier rather than the authenticated user. Null leaves
+/// the service's token from the OAuth exchange as the stored value.
+/// </param>
 public sealed record SocialAccountProfile(
     string PlatformAccountId,
     string? Username,
     string? DisplayName,
-    string? ProfileUrl);
+    string? ProfileUrl,
+    string? PageAccessToken = null);
 
 /// <summary>
 /// OAuth concerns for a single social platform.

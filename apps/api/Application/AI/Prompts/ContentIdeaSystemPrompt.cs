@@ -33,6 +33,10 @@ public static class ContentIdeaSystemPrompt
                     short educational thread concepts, conversational writing, technical
                     insights, and concise storytelling. Hashtags should normally be zero or
                     one highly relevant tag.
+                - Facebook: conversational Page posts, short narratives, timely
+                    observations, community-building prompts, and lessons that invite
+                    comments or shares. Hashtags should normally be limited to zero through
+                    three highly relevant tags.
                 Adapt the idea itself to the platform; do not merely rename an idea.
 
                 Return only structured JSON matching {"ideas":[{"title":"...",

@@ -33,6 +33,12 @@ public sealed class ContentPostPromptBuilder
                 hashtagLimit = "0-3 relevant hashtags",
                 guidance = "One concise post, strong opening, high information density, one clear takeaway, optional CTA. Do not produce a thread."
             },
+            ContentPlatform.Facebook => new
+            {
+                maxContentCharacters = 2200,
+                hashtagLimit = "0-3 relevant hashtags",
+                guidance = "A conversational Page post with a clear opening, short paragraphs, a concrete takeaway, and a prompt for the reader to react, comment, or share. Avoid link-only posts."
+            },
             _ => throw new ArgumentOutOfRangeException(nameof(platform))
         };
 

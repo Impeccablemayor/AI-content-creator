@@ -50,12 +50,12 @@ function Metric({
   detail: string;
 }) {
   return (
-    <div className="border-t border-[#d7d2c8] py-4">
+    <div className="border-t border-[var(--border-2)] py-4">
       <p className="eyebrow">{label}</p>
-      <p className="mt-2 break-words text-2xl font-medium tracking-[-0.045em] text-[#27251f]">
+      <p className="mt-2 break-words text-2xl font-medium tracking-[-0.045em] text-[var(--text-1)]">
         {value}
       </p>
-      <p className="mt-1 text-xs leading-5 text-[#77736a]">{detail}</p>
+      <p className="mt-1 text-xs leading-5 text-[var(--text-3)]">{detail}</p>
     </div>
   );
 }
@@ -99,7 +99,7 @@ export default function AnalyticsPage() {
       <header className="ideas-page-heading">
         <div>
           <p className="eyebrow">WORKSPACE / ANALYTICS</p>
-          <h1 className="mt-3 text-[clamp(34px,4.1vw,58px)] font-medium leading-[1.02] tracking-[-0.065em] text-[#22211d]">
+          <h1 className="mt-3 text-[clamp(34px,4.1vw,58px)] font-medium leading-[1.02] tracking-[-0.065em] text-[var(--text-1)]">
             Measure what went out.
           </h1>
           <p className="ideas-page-intro">
@@ -109,7 +109,7 @@ export default function AnalyticsPage() {
         </div>
       </header>
 
-      <section className="grid gap-4 border-b border-[#d7d2c8] py-6 sm:grid-cols-2 lg:grid-cols-4" aria-label="Report filters">
+      <section className="grid gap-4 border-b border-[var(--border-2)] py-6 sm:grid-cols-2 lg:grid-cols-4" aria-label="Report filters">
         <div className="field">
           <label className="field-label" htmlFor={platformId}>Platform</label>
           <select
@@ -121,6 +121,7 @@ export default function AnalyticsPage() {
             <option value="">All supported platforms</option>
             <option value="LinkedIn">LinkedIn</option>
             <option value="X">X</option>
+            <option value="Facebook">Facebook</option>
           </select>
         </div>
         <Field label="Published from" htmlFor={fromId}>
@@ -158,12 +159,12 @@ export default function AnalyticsPage() {
       <section className="grid gap-x-8 gap-y-2 pt-7 sm:grid-cols-2 lg:grid-cols-4" aria-labelledby="analytics-summary">
         <div className="sm:col-span-2 lg:col-span-4">
           <p className="eyebrow">PERFORMANCE SUMMARY</p>
-          <h2 id="analytics-summary" className="mt-2 text-xl font-medium tracking-[-0.04em] text-[#2d2b26]">
+          <h2 id="analytics-summary" className="mt-2 text-xl font-medium tracking-[-0.04em] text-[var(--text-1)]">
             {from || to ? "Selected publishing period" : "All-time reporting"}
           </h2>
         </div>
         {overview.isPending ? (
-          <p className="py-5 text-sm text-[#77736a]" role="status">Loading performance summary…</p>
+          <p className="py-5 text-sm text-[var(--text-3)]" role="status">Loading performance summary…</p>
         ) : overview.isError ? (
           <div className="sm:col-span-2 lg:col-span-4">
             <ErrorState message={errorMessage(overview.error)} onRetry={() => void overview.refetch()} />
@@ -183,18 +184,18 @@ export default function AnalyticsPage() {
         )}
       </section>
 
-      <section className="mt-8 border-t border-[#d7d2c8] pt-7" aria-labelledby="post-performance-title">
-        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#d7d2c8] pb-4">
+      <section className="mt-8 border-t border-[var(--border-2)] pt-7" aria-labelledby="post-performance-title">
+        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--border-2)] pb-4">
           <div>
             <p className="eyebrow">POST LEVEL</p>
-            <h2 id="post-performance-title" className="mt-2 text-xl font-medium tracking-[-0.04em] text-[#2d2b26]">
+            <h2 id="post-performance-title" className="mt-2 text-xl font-medium tracking-[-0.04em] text-[var(--text-1)]">
               Published content
             </h2>
           </div>
           {report.isSuccess ? <Badge>{report.data.length} {report.data.length === 1 ? "record" : "records"}</Badge> : null}
         </div>
         {report.isPending ? (
-          <p className="py-6 text-sm text-[#77736a]" role="status">Loading post performance…</p>
+          <p className="py-6 text-sm text-[var(--text-3)]" role="status">Loading post performance…</p>
         ) : report.isError ? (
           <div className="py-6">
             <ErrorState message={errorMessage(report.error)} onRetry={() => void report.refetch()} />
@@ -209,28 +210,28 @@ export default function AnalyticsPage() {
             {report.data.map((row) => {
               const post = contentById.get(row.contentPostId);
               return (
-                <li key={row.contentPostId} className="grid min-w-0 gap-3 border-b border-[#e3ded4] py-5 md:grid-cols-[minmax(0,1fr)_130px_150px] md:items-center">
+                <li key={row.contentPostId} className="grid min-w-0 gap-3 border-b border-[var(--border-1)] py-5 md:grid-cols-[minmax(0,1fr)_130px_150px] md:items-center">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge tone="accent">{row.platform}</Badge>
                       {row.contentPillarName ? <Badge>{row.contentPillarName}</Badge> : null}
                     </div>
-                    <p className="mt-3 break-words text-sm leading-6 text-[#302e29]">
+                    <p className="mt-3 break-words text-sm leading-6 text-[var(--text-1)]">
                       {post?.content
                         ? post.content
                         : post?.hook || "Post content unavailable"}
                     </p>
-                    <p className="mt-2 text-xs text-[#77736a]">
+                    <p className="mt-2 text-xs text-[var(--text-3)]">
                       Published {dateLabel(row.publishedAt)} · metrics recorded {dateLabel(row.recordedAt)}
                     </p>
                   </div>
-                  <div className="text-sm text-[#625e56]">
-                    <span className="block text-[10px] uppercase tracking-[0.12em] text-[#89847a]">Impressions</span>
-                    <span className="mt-1 block font-medium text-[#302e29]">{numberText(row.impressions)}</span>
+                  <div className="text-sm text-[var(--text-2)]">
+                    <span className="block text-[10px] uppercase tracking-[0.12em] text-[var(--text-3)]">Impressions</span>
+                    <span className="mt-1 block font-medium text-[var(--text-1)]">{numberText(row.impressions)}</span>
                   </div>
-                  <div className="text-sm text-[#625e56]">
-                    <span className="block text-[10px] uppercase tracking-[0.12em] text-[#89847a]">Engagement</span>
-                    <span className="mt-1 block font-medium text-[#302e29]">{numberText(row.engagementRate, "%")}</span>
+                  <div className="text-sm text-[var(--text-2)]">
+                    <span className="block text-[10px] uppercase tracking-[0.12em] text-[var(--text-3)]">Engagement</span>
+                    <span className="mt-1 block font-medium text-[var(--text-1)]">{numberText(row.engagementRate, "%")}</span>
                   </div>
                 </li>
               );
@@ -238,13 +239,13 @@ export default function AnalyticsPage() {
           </ul>
         )}
         {publishedPosts.isError ? (
-          <p className="mt-3 text-xs text-[#914a42]" role="status">
+          <p className="mt-3 text-xs text-[var(--danger)]" role="status">
             Post text is unavailable: {errorMessage(publishedPosts.error)}
           </p>
         ) : null}
       </section>
 
-      <p className="mt-8 border-t border-[#d7d2c8] pt-4 text-xs leading-5 text-[#77736a]">
+      <p className="mt-8 border-t border-[var(--border-2)] pt-4 text-xs leading-5 text-[var(--text-3)]">
         The reporting API provides period totals and per-post snapshots, not time-series or grouped platform/pillar comparisons. No trend line or comparison is inferred here.
       </p>
     </main>

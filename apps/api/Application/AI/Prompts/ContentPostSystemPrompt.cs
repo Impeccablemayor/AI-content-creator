@@ -21,6 +21,8 @@ public static class ContentPostSystemPrompt
 
         For X, default to one concise post with a strong opening, one clear point or takeaway, conversational language, and an optional CTA. Do not create a thread. Keep the post within 280 Unicode characters. Suggest zero to three relevant hashtags; never use generic spam tags such as #viral, #fyp, or #trending.
 
+        For Facebook, write a conversational Page post: an opening that earns the first read, short paragraphs with natural line breaks, one concrete takeaway, and a prompt that invites a comment, share, or reaction. Avoid link-only posts. Keep the post within 2200 characters. Suggest zero to three relevant hashtags; never use generic spam tags.
+
         Return only JSON matching the requested schema. The content field must contain the complete post, including its hook. The hook field must match the opening hook. Return an empty string for callToAction when no CTA improves the post. Hashtags must be separate from content and begin with #. Select exactly one allowed content type and provide a concise human-readable storytelling structure.
         """;
 }

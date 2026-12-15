@@ -12,7 +12,7 @@ import {
   type RefObject,
 } from "react";
 import { useSession } from "@/components/session/session-provider";
-import { Badge, Button, EmptyState, ErrorState, Field, Input, Textarea } from "@/components/ui/primitives";
+import { Badge, Button, Dialog, EmptyState, ErrorState, Field, Input, Textarea } from "@/components/ui/primitives";
 import { ApiClientError } from "@/lib/api/client";
 import type {
   ContentEvaluation,
@@ -26,6 +26,7 @@ import {
   useContentPost,
   useContentPosts,
   useEvaluateContentPost,
+  usePublishContentPostNow,
   useRegenerateContentPost,
   useRejectContentPost,
   useScheduleContentPost,
@@ -33,6 +34,7 @@ import {
 } from "@/lib/queries/hooks";
 
 type PostEditor = UpdateContentPostRequest;
+type BusyAction = "evaluate" | "approve" | "reject" | "regenerate" | "schedule" | "publish";
 
 const contentTypes: ContentType[] = [
   "Educational",
@@ -78,6 +80,10 @@ function formatDate(value: string | null): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "—";
   return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(date);
+}
+
+function humanizeFailure(reason: string): string {
+  return reason.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
 }
 
 function toLocalDateTimeInput(date: Date): string {
@@ -220,6 +226,7 @@ function DraftDetail({
   onRegenerate,
   onScheduleValueChange,
   onSchedule,
+  onPublishNow,
   onBackToList,
 }: {
   post: ContentPost;
@@ -227,7 +234,7 @@ function DraftDetail({
   editor: PostEditor;
   dirty: boolean;
   saving: boolean;
-  busyAction: "evaluate" | "approve" | "reject" | "regenerate" | "schedule" | null;
+  busyAction: BusyAction | null;
   error: string | null;
   announcement: string | null;
   evaluation: ContentEvaluation | null;
@@ -241,9 +248,11 @@ function DraftDetail({
   onRegenerate: () => void;
   onScheduleValueChange: (value: string) => void;
   onSchedule: (event: FormEvent<HTMLFormElement>) => void;
+  onPublishNow: () => void;
   onBackToList: () => void;
 }) {
   const id = useId();
+  const [confirmPublishOpen, setConfirmPublishOpen] = useState(false);
   const isDraft = post.status === "Draft";
   const canRegenerate = isDraft || post.status === "Rejected";
   const canSchedule = post.status === "Approved" || post.status === "Scheduled";
@@ -282,7 +291,9 @@ function DraftDetail({
 
       {post.publishFailureReason ? (
         <p className="draft-inline-error" role="alert">
-          The last publish attempt failed: {post.publishFailureReason}
+          {post.publishFailureReason === "OutcomeUnknown"
+            ? `The last publish attempt reached ${post.platform} but the outcome could not be confirmed — check the account, then reschedule to try again.`
+            : `The last publish attempt failed: ${humanizeFailure(post.publishFailureReason)}. The post is held from retry — reschedule to try again.`}
         </p>
       ) : null}
 
@@ -448,15 +459,60 @@ function DraftDetail({
             </Field>
             <Button
               type="submit"
-              variant="primary"
+              variant="secondary"
               busy={busyAction === "schedule"}
               disabled={dirty || saving || busyAction !== null}
             >
               {post.status === "Scheduled" ? "Update schedule" : "Schedule post"}
             </Button>
+            <Button
+              type="button"
+              variant="primary"
+              busy={busyAction === "publish"}
+              disabled={dirty || saving || busyAction !== null}
+              onClick={() => setConfirmPublishOpen(true)}
+            >
+              Post now
+            </Button>
           </form>
         ) : null}
+        {isDraft ? (
+          <p className="draft-readonly-note">
+            Approve this draft to schedule it or post it immediately.
+          </p>
+        ) : null}
       </section>
+
+      <Dialog
+        open={confirmPublishOpen}
+        title="Post this now?"
+        onClose={() => setConfirmPublishOpen(false)}
+      >
+        <div className="publishing-confirmation">
+          <p>
+            This sends the {post.platform} post to the workspace&apos;s connected {post.platform} account
+            immediately{post.status === "Scheduled" ? ", replacing its scheduled time" : ""}. Publishing
+            cannot be undone.
+          </p>
+          <div className="dialog-actions">
+            <Button type="button" variant="quiet" onClick={() => setConfirmPublishOpen(false)}>
+              Keep reviewing
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              busy={busyAction === "publish"}
+              disabled={busyAction !== null}
+              onClick={() => {
+                setConfirmPublishOpen(false);
+                onPublishNow();
+              }}
+            >
+              Post now
+            </Button>
+          </div>
+        </div>
+      </Dialog>
 
       {error ? <p className="draft-operation-error" role="alert">{error}</p> : null}
       {announcement ? <p className="draft-operation-success" role="status">{announcement}</p> : null}
@@ -483,9 +539,7 @@ function DraftsWorkspaceForWorkspace({ workspaceId }: { workspaceId: string }) {
     updatedAt: string;
     value: string;
   } | null>(null);
-  const [busyAction, setBusyAction] = useState<
-    "evaluate" | "approve" | "reject" | "regenerate" | "schedule" | null
-  >(null);
+  const [busyAction, setBusyAction] = useState<BusyAction | null>(null);
   const [operationError, setOperationError] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState<string | null>(null);
   const [evaluationResult, setEvaluationResult] = useState<{
@@ -511,6 +565,7 @@ function DraftsWorkspaceForWorkspace({ workspaceId }: { workspaceId: string }) {
   const rejectMutation = useRejectContentPost(workspaceId);
   const regenerateMutation = useRegenerateContentPost(workspaceId);
   const scheduleMutation = useScheduleContentPost(workspaceId, selectedId ?? "");
+  const publishNowMutation = usePublishContentPostNow(workspaceId, selectedId ?? "");
 
   const posts = postsQuery.data ?? EMPTY_POSTS;
   const selectedPost = postQuery.data ?? null;
@@ -682,6 +737,33 @@ function DraftsWorkspaceForWorkspace({ workspaceId }: { workspaceId: string }) {
     }
   }
 
+  async function publishNow() {
+    if (!selectedPost) return;
+    setBusyAction("publish");
+    setOperationError(null);
+    setAnnouncement(null);
+    try {
+      const result = await publishNowMutation.mutateAsync();
+      if (result.outcome === "Published") {
+        setAnnouncement(`Posted to ${result.post.platform}.`);
+      } else if (result.failureReason === "OutcomeUnknown") {
+        setOperationError(
+          `The publish request reached ${result.post.platform} but the outcome could not be confirmed. The post may already be posted — check the connected account, then reschedule to try again.`,
+        );
+      } else {
+        setOperationError(
+          result.failureReason
+            ? `The post was not published: ${humanizeFailure(result.failureReason)}. It is held from retry — fix the issue and reschedule to try again.`
+            : "The post was not published. It is held from retry — fix the issue and reschedule to try again.",
+        );
+      }
+    } catch (error) {
+      setOperationError(errorMessage(error));
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
   function changeScheduleValue(value: string) {
     if (!selectedPost) return;
     setScheduleState({ postId: selectedPost.id, updatedAt: selectedPost.updatedAt, value });
@@ -781,6 +863,7 @@ function DraftsWorkspaceForWorkspace({ workspaceId }: { workspaceId: string }) {
                 )}
                 onScheduleValueChange={changeScheduleValue}
                 onSchedule={schedulePost}
+                onPublishNow={() => void publishNow()}
                 onBackToList={backToList}
               />
             ) : (

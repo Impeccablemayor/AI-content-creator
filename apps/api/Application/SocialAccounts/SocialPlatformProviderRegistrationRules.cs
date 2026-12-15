@@ -30,6 +30,16 @@ public static class SocialPlatformProviderRegistrationRules
             options.PublishEndpoint,
             options.MetricsEndpoint);
 
+    public static bool IsValidFacebook(FacebookOptions options) =>
+        IsValidClientConfiguration(options) &&
+        HasAbsoluteHttpsEndpoints(
+            options.AuthorizationEndpoint,
+            options.TokenEndpoint,
+            options.ProfileEndpoint,
+            options.AccountsEndpoint,
+            options.PublishEndpoint,
+            options.MetricsEndpoint);
+
     /// <summary>
     /// A platform that is not configured at all is allowed, so a deployment can
     /// run without social connections. A partially configured platform is not:

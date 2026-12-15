@@ -41,7 +41,7 @@ function SettingsWorkspace({
       <header className="ideas-page-heading">
         <div>
           <p className="eyebrow">WORKSPACE / SETTINGS</p>
-          <h1 className="mt-3 text-[clamp(34px,4.1vw,58px)] font-medium leading-[1.02] tracking-[-0.065em] text-[#22211d]">
+          <h1 className="mt-3 text-[clamp(34px,4.1vw,58px)] font-medium leading-[1.02] tracking-[-0.065em] text-[var(--text-1)]">
             Keep the workspace clear.
           </h1>
           <p className="ideas-page-intro">
@@ -51,27 +51,26 @@ function SettingsWorkspace({
         </div>
       </header>
 
-      <section className="max-w-3xl pt-8" aria-labelledby="workspace-settings-title">
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#d7d2c8] pb-4">
+      <section className="panel max-w-3xl mt-8" aria-labelledby="workspace-settings-title">
+        <div className="panel-header">
           <div>
             <p className="eyebrow">IDENTITY</p>
-            <h2 id="workspace-settings-title" className="mt-2 text-xl font-medium tracking-[-0.04em] text-[#2d2b26]">
-              Workspace name
-            </h2>
+            <h2 id="workspace-settings-title" className="panel-title">Workspace name</h2>
+            <p className="panel-description">
+              This name appears in the workspace switcher and on every workspace-scoped page.
+            </p>
           </div>
           <Badge>{role}</Badge>
         </div>
         {workspace.isPending ? (
-          <p className="py-6 text-sm text-[#77736a]" role="status">Loading workspace settings…</p>
+          <p className="text-sm text-[var(--text-3)]" role="status">Loading workspace settings…</p>
         ) : workspace.isError ? (
-          <div className="py-6">
-            <ErrorState
-              message={errorMessage(workspace.error)}
-              onRetry={() => void workspace.refetch()}
-            />
-          </div>
+          <ErrorState
+            message={errorMessage(workspace.error)}
+            onRetry={() => void workspace.refetch()}
+          />
         ) : (
-          <form className="grid gap-5 py-6" onSubmit={save}>
+          <form className="grid gap-5 panel-section" onSubmit={save}>
             <Field
               label="Name"
               hint={canRename ? "This name appears in the workspace switcher." : "Only workspace owners and admins can change this name."}
@@ -95,25 +94,25 @@ function SettingsWorkspace({
                 </Button>
               ) : null}
               {update.isSuccess ? (
-                <span className="text-xs text-[#557153]" role="status">Workspace name updated.</span>
+                <span className="text-xs text-[var(--positive)]" role="status">Workspace name updated.</span>
               ) : null}
               {update.isError ? (
-                <span className="text-xs text-[#914a42]" role="alert">{errorMessage(update.error)}</span>
+                <span className="text-xs text-[var(--danger)]" role="alert">{errorMessage(update.error)}</span>
               ) : null}
             </div>
           </form>
         )}
       </section>
 
-      <section className="mt-6 max-w-3xl border-t border-[#d7d2c8] pt-6" aria-labelledby="settings-boundary">
-        <p className="eyebrow">AVAILABLE CONTROLS</p>
-        <h2 id="settings-boundary" className="mt-2 text-lg font-medium tracking-[-0.03em] text-[#302e29]">
-          Settings stay tied to real capabilities.
-        </h2>
-        <p className="mt-2 text-sm leading-6 text-[#706d66]">
-          The current API does not expose automation preferences, notification controls, billing,
-          password changes, or member management. Those controls are intentionally not presented.
-        </p>
+      <section className="panel max-w-3xl mt-5" aria-labelledby="settings-boundary">
+        <div>
+          <p className="eyebrow">AVAILABLE CONTROLS</p>
+          <h2 id="settings-boundary" className="panel-title">Settings stay tied to real capabilities.</h2>
+          <p className="panel-description">
+            The current API does not expose automation preferences, notification controls, billing,
+            password changes, or member management. Those controls are intentionally not presented.
+          </p>
+        </div>
       </section>
     </main>
   );

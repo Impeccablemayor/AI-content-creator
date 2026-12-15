@@ -51,6 +51,9 @@ public static class SocialPlatformParser
             case "x":
                 platform = ContentPlatform.X;
                 return true;
+            case "facebook":
+                platform = ContentPlatform.Facebook;
+                return true;
             default:
                 return false;
         }

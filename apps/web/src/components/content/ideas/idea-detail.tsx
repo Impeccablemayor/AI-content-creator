@@ -202,6 +202,7 @@ export function IdeaDetail({
             >
               <option value="LinkedIn">LinkedIn</option>
               <option value="X">X</option>
+              <option value="Facebook">Facebook</option>
             </select>
           </div>
           <div className="dialog-actions">

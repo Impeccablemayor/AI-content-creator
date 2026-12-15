@@ -1151,12 +1151,35 @@ Idempotency-Key
 
 and database-level safeguards to prevent accidental duplicate posts.
 
-**Not implemented, with the safeguards partially in place.** There is no
-`Idempotency-Key` and no publication row, so a crash between a successful
-publish and the status write can publish twice. What is implemented is the
-database-level safeguard: the claim is a single atomic conditional update, and
-every outcome write requires the caller's exact claim, so two workers cannot
-publish concurrently and a worker whose claim expired cannot overwrite a result.
+**Implemented as at-most-once, not exactly-once.** There is no HTTP
+`Idempotency-Key`, and one is not needed: the atomic immediate-publish claim
+(`TryClaimForImmediatePublishAsync`) already refuses a second concurrent
+publish-now call for the same post. The database-level safeguards are:
+
+1. The claim is a single atomic conditional update, and every outcome write
+   requires the caller's exact claim, so two workers cannot publish
+   concurrently and a worker whose claim expired cannot overwrite a result.
+2. A write-ahead marker, `content_posts.publish_attempt_started_at`, is
+   written the instant before the platform request. A row with the marker
+   set is excluded from `FindDueAsync` and refused by
+   `TryBeginPublishAttemptAsync`, so no second attempt can leave the worker.
+3. Failures the worker can prove definitively did not publish (authentication
+   rejected, pre-flight validation) clear the marker and the post is retried
+   on the next poll. Failures whose outcome cannot be confirmed (provider
+   unavailable, 2xx with an unreadable body, claim lost after a successful
+   request) leave the marker set and record
+   `PublishFailureReason.OutcomeUnknown`. The post is then held out of the
+   retry queue, and only an explicit reschedule or cancellation by the user
+   clears the marker — those paths also clear it atomically in their own
+   conditional writes. The frontend's "Post now" response surfaces the
+   unknown-outcome branch separately so the user is directed to check the
+   platform before retrying.
+
+The classification is deliberately conservative: a timeout or 5xx can follow a
+publish the platform actually completed, so both are treated as unknown rather
+than retried blindly. Splitting unavailable responses further (429 and
+connect-failure as safely-retryable, timeout and 5xx as ambiguous) is a future
+refinement that depends on the platform-adapter layer exposing the HTTP status.
 
 ## Retry policy
 
@@ -1172,16 +1195,38 @@ Invalid content       → Do not retry automatically
 Platform rejection    → Do not blindly retry
 ```
 
-**Not implemented as a policy.** There is no retry table, attempt counter, or
-backoff schedule. Retries happen only because a failed publish keeps its claim,
-so the existing claim expiry is the retry interval, and it applies uniformly
-regardless of whether the failure was recoverable.
+**Implemented as park-on-failure, not automatic retry.** Every publish
+failure parks the post: `TryRecordPublishFailureAsync` sets
+`PublishFailureReason`, and the scheduling store's `FindDueAsync` and
+`TryClaimAsync` both exclude rows whose reason is non-null. The user clears
+the reason by rescheduling, cancelling or invoking publish-now, each of which
+nulls it in an atomic conditional write.
 
-The distinction the policy calls for is recorded, though, in
-`PublishFailureReason`: `ProviderUnavailable` covers the retryable transient
-cases (timeout, rate limit, 5xx) separately from `CredentialsRejected` and
-`ProviderResponseInvalid`, which need a reconnect or a content fix. Acting on
-that difference is future work.
+There is no retry table or attempt counter, and none is needed. Every failure
+category the policy calls out already resolves correctly without one:
+
+- Transient platform failures (timeout, 5xx, rate limit, uncategorised
+  `TaskCanceledException`, `HttpRequestException`) are recorded as
+  `OutcomeUnknown` with the write-ahead marker left set — the next publish
+  may have already landed, so the user verifies the platform and then
+  reschedules.
+- Authentication rejection, expired or missing credentials and other
+  pre-flight failures park the post with a specific reason. The user
+  reconnects the account or edits the content and reschedules.
+- Platform validation rejections (`ProviderResponseInvalid` style) are
+  treated conservatively as `OutcomeUnknown` because a 2xx body we cannot
+  parse could still have created a post.
+
+One existing behavioural change ships with this: rows that were Scheduled
+with a non-null reason before this release stop retrying. They need a
+reschedule (or a cancel) to move again, same as a new failure. There is no
+data migration.
+
+A future refinement could split `OutcomeUnknown` into a safely-retryable
+subcase (HTTP 429 with a Retry-After, confirmed connect-before-send failures)
+and keep the current conservative default for everything else. That requires
+the platform-adapter layer to expose the HTTP status or exception subtype,
+which it does not today.
 
 ## Deliverable
 

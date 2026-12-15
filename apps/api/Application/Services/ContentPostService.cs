@@ -77,10 +77,10 @@ public sealed class ContentPostService : IContentPostService
         CancellationToken cancellationToken = default)
     {
         if (!Enum.IsDefined(request.Platform) ||
-            request.Platform is not (ContentPlatform.LinkedIn or ContentPlatform.X))
+            request.Platform is not (ContentPlatform.LinkedIn or ContentPlatform.X or ContentPlatform.Facebook))
         {
             throw new InvalidContentPostRequestException(
-                "Only LinkedIn and X posts can be generated.");
+                "Only LinkedIn, X, and Facebook posts can be generated.");
         }
 
         var workspaceId = _currentUser.WorkspaceId;

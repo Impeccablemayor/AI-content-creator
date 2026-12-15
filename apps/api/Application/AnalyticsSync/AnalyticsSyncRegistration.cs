@@ -44,8 +44,15 @@ public static class AnalyticsSyncRegistration
                     serviceProvider.GetRequiredService<IOptions<XOptions>>().Value))
             .ConfigurePrimaryHttpMessageHandler(Ipv4PreferredHttpConnection.CreateHandler);
 
+        services.AddHttpClient<FacebookSocialPlatformMetricsProvider>((serviceProvider, client) =>
+                ConfigureClient(
+                    client,
+                    serviceProvider.GetRequiredService<IOptions<FacebookOptions>>().Value))
+            .ConfigurePrimaryHttpMessageHandler(Ipv4PreferredHttpConnection.CreateHandler);
+
         services.AddScoped<ISocialPlatformMetricsProvider, LinkedInSocialPlatformMetricsProvider>();
         services.AddScoped<ISocialPlatformMetricsProvider, XSocialPlatformMetricsProvider>();
+        services.AddScoped<ISocialPlatformMetricsProvider, FacebookSocialPlatformMetricsProvider>();
 
         services.AddScoped<ISocialPlatformMetricsProviderResolver, SocialPlatformMetricsProviderResolver>();
         services.AddScoped<IPublishedPostMetricsSyncService, PublishedPostMetricsSyncService>();

@@ -63,9 +63,25 @@ public interface IScheduledPostStore
         CancellationToken cancellationToken);
 
     /// <summary>
+    /// Sets the publish-attempt write-ahead marker atomically, so a subsequent
+    /// crash cannot cause a second attempt at the same platform call. Must be
+    /// called immediately before the platform publish request. Returns false
+    /// when the row no longer satisfies Status == Scheduled, holds a different
+    /// claim, or already has the marker set — in each case the caller must
+    /// skip the platform call.
+    /// </summary>
+    Task<bool> TryBeginPublishAttemptAsync(
+        Guid contentPostId,
+        DateTime claimedAt,
+        DateTime attemptStartedAt,
+        CancellationToken cancellationToken);
+
+    /// <summary>
     /// Marks a claimed post published, keeping the platform's own post id so
-    /// metrics can be fetched for it later. Returns false when the claim or the
-    /// status no longer matches, meaning this worker no longer owns the post.
+    /// metrics can be fetched for it later. Also clears the attempt marker, so
+    /// a successful publish leaves no trace that could block a future
+    /// reschedule. Returns false when the claim or the status no longer
+    /// matches, meaning this worker no longer owns the post.
     /// </summary>
     Task<bool> TryMarkPublishedAsync(
         Guid contentPostId,
@@ -75,15 +91,23 @@ public interface IScheduledPostStore
         CancellationToken cancellationToken);
 
     /// <summary>
-    /// Records why a publish attempt failed. The claim is left in place so the
-    /// existing claim expiry, not a new mechanism, spaces out the next attempt.
-    /// Returns false when the claim or status no longer matches.
+    /// Records why a publish attempt failed. Setting the reason parks the
+    /// post: the store's <c>FindDueAsync</c> and <c>TryClaimAsync</c> exclude
+    /// rows whose reason is non-null, so the post is not retried
+    /// automatically. The user clears the reason by rescheduling, cancelling
+    /// or invoking publish-now. When <paramref name="clearAttemptMarker"/> is
+    /// true the write-ahead marker is also cleared, which only happens for
+    /// failures proving the platform did not accept the post; otherwise the
+    /// marker is left set so the UI can tell the user the post may already
+    /// have been published. Returns false when the claim or status no longer
+    /// matches.
     /// </summary>
     Task<bool> TryRecordPublishFailureAsync(
         Guid contentPostId,
         DateTime claimedAt,
         PublishFailureReason reason,
         DateTime failedAt,
+        bool clearAttemptMarker,
         CancellationToken cancellationToken);
 }
 

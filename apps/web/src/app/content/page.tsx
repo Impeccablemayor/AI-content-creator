@@ -44,7 +44,7 @@ export default function ContentPage() {
       <header className="ideas-page-heading">
         <div>
           <p className="eyebrow">WORKSPACE / CONTENT</p>
-          <h1 className="mt-3 text-[clamp(34px,4.1vw,58px)] font-medium leading-[1.02] tracking-[-0.065em] text-[#22211d]">
+          <h1 className="mt-3 text-[clamp(34px,4.1vw,58px)] font-medium leading-[1.02] tracking-[-0.065em] text-[var(--text-1)]">
             From a good idea to a post in the world.
           </h1>
           <p className="ideas-page-intro">
@@ -58,7 +58,7 @@ export default function ContentPage() {
         </div>
       </header>
 
-      <nav className="grid gap-0 border-b border-[#d7d2c8] sm:grid-cols-3" aria-label="Content workflow">
+      <nav className="grid gap-0 border-b border-[var(--border-2)] sm:grid-cols-3" aria-label="Content workflow">
         {[
           { step: "01", title: "Ideas", detail: "Discover and review", href: "/content/ideas" },
           { step: "02", title: "Drafts", detail: "Edit and evaluate", href: "/content/drafts" },
@@ -67,46 +67,46 @@ export default function ContentPage() {
           <Link
             key={item.href}
             href={item.href}
-            className="group border-b border-[#d7d2c8] py-5 pr-5 text-inherit no-underline transition-colors hover:bg-[#ebe8e0] sm:border-r sm:px-5 sm:last:border-r-0"
+            className="group border-b border-[var(--border-2)] py-5 pr-5 text-inherit no-underline transition-colors hover:bg-[var(--surface-2)] sm:border-r sm:px-5 sm:last:border-r-0"
           >
-            <span className="font-mono text-[10px] text-[#8d887e]">{item.step}</span>
-            <span className="mt-2 block text-lg font-medium tracking-[-0.03em] text-[#302e29]">{item.title}</span>
-            <span className="mt-1 block text-xs text-[#77736a]">{item.detail}</span>
+            <span className="font-mono text-[10px] text-[var(--text-3)]">{item.step}</span>
+            <span className="mt-2 block text-lg font-medium tracking-[-0.03em] text-[var(--text-1)]">{item.title}</span>
+            <span className="mt-1 block text-xs text-[var(--text-3)]">{item.detail}</span>
           </Link>
         ))}
       </nav>
 
-      <section className="grid gap-8 border-b border-[#d7d2c8] py-7 md:grid-cols-[0.7fr_1.3fr]" aria-labelledby="workflow-state">
+      <section className="grid gap-8 border-b border-[var(--border-2)] py-7 md:grid-cols-[0.7fr_1.3fr]" aria-labelledby="workflow-state">
         <div>
           <p className="eyebrow">CURRENT WORK</p>
-          <h2 id="workflow-state" className="mt-2 text-xl font-medium tracking-[-0.04em] text-[#2d2b26]">
+          <h2 id="workflow-state" className="mt-2 text-xl font-medium tracking-[-0.04em] text-[var(--text-1)]">
             Content by status
           </h2>
         </div>
         {posts.isPending ? (
-          <p className="text-sm text-[#77736a]" role="status">Loading workspace content…</p>
+          <p className="text-sm text-[var(--text-3)]" role="status">Loading workspace content…</p>
         ) : posts.isError ? (
           <ErrorState message={posts.error.message} onRetry={() => void posts.refetch()} />
         ) : (
           <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
             {postStatuses.map((status) => (
-              <div className="border-t border-[#d7d2c8] pt-3" key={status}>
-                <dt className="text-xs text-[#77736a]">{status}</dt>
-                <dd className="mt-1 text-2xl font-medium tracking-[-0.04em] text-[#302e29]">
+              <div className="border-t border-[var(--border-2)] pt-3" key={status}>
+                <dt className="text-xs text-[var(--text-3)]">{status}</dt>
+                <dd className="mt-1 text-2xl font-medium tracking-[-0.04em] text-[var(--text-1)]">
                   {postItems.filter((post) => post.status === status).length}
                 </dd>
               </div>
             ))}
-            <div className="border-t border-[#d7d2c8] pt-3">
-              <dt className="text-xs text-[#77736a]">Ideas awaiting review</dt>
-              <dd className="mt-1 text-2xl font-medium tracking-[-0.04em] text-[#302e29]">
+            <div className="border-t border-[var(--border-2)] pt-3">
+              <dt className="text-xs text-[var(--text-3)]">Ideas awaiting review</dt>
+              <dd className="mt-1 text-2xl font-medium tracking-[-0.04em] text-[var(--text-1)]">
                 {ideas.isSuccess ? ideaItems.filter((idea) => idea.status === "Suggested").length : "—"}
               </dd>
             </div>
           </dl>
         )}
         {ideas.isError ? (
-          <p className="text-xs text-[#914a42]" role="alert">
+          <p className="text-xs text-[var(--danger)]" role="alert">
             Idea status is unavailable: {ideas.error.message}
             <button className="ml-2 underline" type="button" onClick={() => void ideas.refetch()}>Retry</button>
           </p>
@@ -114,19 +114,19 @@ export default function ContentPage() {
       </section>
 
       <section className="pt-7" aria-labelledby="recent-posts-title">
-        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#d7d2c8] pb-4">
+        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--border-2)] pb-4">
           <div>
             <p className="eyebrow">CONTENT POSTS</p>
-            <h2 id="recent-posts-title" className="mt-2 text-xl font-medium tracking-[-0.04em] text-[#2d2b26]">
+            <h2 id="recent-posts-title" className="mt-2 text-xl font-medium tracking-[-0.04em] text-[var(--text-1)]">
               Recent work
             </h2>
           </div>
           {posts.isSuccess ? (
-            <span className="text-xs text-[#77736a]">{postItems.length} returned by the API</span>
+            <span className="text-xs text-[var(--text-3)]">{postItems.length} returned by the API</span>
           ) : null}
         </div>
         {posts.isPending ? (
-          <p className="py-7 text-sm text-[#77736a]" role="status">Loading content posts…</p>
+          <p className="py-7 text-sm text-[var(--text-3)]" role="status">Loading content posts…</p>
         ) : posts.isError ? (
           <div className="py-6">
             <ErrorState message={posts.error.message} onRetry={() => void posts.refetch()} />
@@ -142,17 +142,17 @@ export default function ContentPage() {
         ) : (
           <ul className="m-0 list-none p-0">
             {postItems.slice(0, 12).map((post) => (
-              <li key={post.id} className="grid min-w-0 gap-3 border-b border-[#e3ded4] py-5 md:grid-cols-[minmax(0,1fr)_auto_auto] md:items-center">
+              <li key={post.id} className="grid min-w-0 gap-3 border-b border-[var(--border-1)] py-5 md:grid-cols-[minmax(0,1fr)_auto_auto] md:items-center">
                 <div className="min-w-0">
-                  <p className="line-clamp-3 break-words text-sm leading-6 text-[#302e29]">
+                  <p className="line-clamp-3 break-words text-sm leading-6 text-[var(--text-1)]">
                     {post.content || post.hook || "Post copy unavailable"}
                   </p>
-                  <p className="mt-2 text-xs text-[#77736a]">
+                  <p className="mt-2 text-xs text-[var(--text-3)]">
                     {post.platform} · Updated {formatDate(post.updatedAt)}
                   </p>
                 </div>
                 <Badge tone={statusTone(post.status)}>{post.status}</Badge>
-                <Link className="text-xs font-medium text-[#685437] underline underline-offset-4" href="/content/drafts">
+                <Link className="text-xs font-medium text-[var(--accent-500)] underline underline-offset-4" href="/content/drafts">
                   Open drafts
                 </Link>
               </li>

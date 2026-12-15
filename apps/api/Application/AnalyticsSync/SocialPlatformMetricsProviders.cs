@@ -180,6 +180,111 @@ public sealed class XSocialPlatformMetricsProvider : OAuthSocialPlatformMetricsP
         left is null && right is null ? null : (left ?? 0) + (right ?? 0);
 }
 
+/// <summary>
+/// Reads Facebook Page post insights. One request returns every requested
+/// metric as named values, so this is a single GET per post.
+/// </summary>
+/// <remarks>
+/// Facebook's post insights names are used here so a change in platform
+/// terminology does not silently zero a metric. Likes, comments and shares
+/// are read from the post's <c>likes.summary</c>, <c>comments.summary</c>
+/// and <c>shares</c> fields rather than from insights, because insights
+/// exposes engagement only in aggregated or deprecated forms.
+/// </remarks>
+public sealed class FacebookSocialPlatformMetricsProvider : OAuthSocialPlatformMetricsProvider
+{
+    private readonly FacebookOptions _options;
+
+    public FacebookSocialPlatformMetricsProvider(HttpClient client, IOptions<FacebookOptions> options)
+        : base(client)
+    {
+        _options = options.Value;
+    }
+
+    public override ContentPlatform Platform => ContentPlatform.Facebook;
+
+    public override bool IsConfigured => _options.IsFullyConfigured;
+
+    public override async Task<SocialMetricsSnapshot> FetchAsync(
+        string accessToken,
+        string externalPostId,
+        CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(externalPostId);
+
+        var postUri = new UriBuilder(
+            $"{_options.MetricsEndpoint.TrimEnd('/')}/{Uri.EscapeDataString(externalPostId)}")
+        {
+            Query = "fields=likes.summary(true),comments.summary(true),shares"
+        };
+
+        var insightsUri = new UriBuilder(
+            $"{_options.MetricsEndpoint.TrimEnd('/')}/{Uri.EscapeDataString(externalPostId)}/insights")
+        {
+            Query = "metric=post_impressions,post_clicks"
+        };
+
+        var postRoot = await GetJsonAsync(accessToken, postUri.Uri, cancellationToken);
+        var insightsRoot = await GetJsonAsync(accessToken, insightsUri.Uri, cancellationToken);
+
+        var likes = ReadSummaryCount(postRoot, "likes");
+        var comments = ReadSummaryCount(postRoot, "comments");
+        var shares = ReadCount(ReadObject(postRoot, "shares"), "count");
+
+        var impressions = ReadInsightValue(insightsRoot, "post_impressions");
+        var linkClicks = ReadInsightValue(insightsRoot, "post_clicks");
+
+        return new SocialMetricsSnapshot(
+            impressions,
+            likes,
+            comments,
+            shares,
+            linkClicks,
+            // Facebook does not expose per-post profile-view or follower-gain
+            // counts in insights, so these stay null rather than reported as 0.
+            ProfileVisits: null,
+            FollowersGained: null);
+    }
+
+    private static long? ReadSummaryCount(JsonElement root, string propertyName)
+    {
+        var parent = ReadObject(root, propertyName);
+        var summary = ReadObject(parent, "summary");
+        return ReadCount(summary, "total_count");
+    }
+
+    private static long? ReadInsightValue(JsonElement root, string name)
+    {
+        if (root.ValueKind != JsonValueKind.Object ||
+            !root.TryGetProperty("data", out var data) ||
+            data.ValueKind != JsonValueKind.Array)
+        {
+            return null;
+        }
+
+        foreach (var entry in data.EnumerateArray())
+        {
+            if (entry.ValueKind != JsonValueKind.Object ||
+                entry.GetProperty("name").GetString() != name ||
+                !entry.TryGetProperty("values", out var values) ||
+                values.ValueKind != JsonValueKind.Array)
+            {
+                continue;
+            }
+
+            foreach (var value in values.EnumerateArray())
+            {
+                if (ReadCount(value, "value") is { } count)
+                {
+                    return count;
+                }
+            }
+        }
+
+        return null;
+    }
+}
+
 public sealed class LinkedInSocialPlatformMetricsProvider : OAuthSocialPlatformMetricsProvider
 {
     private readonly LinkedInOptions _options;

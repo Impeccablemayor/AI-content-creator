@@ -121,8 +121,12 @@ function QueueItem({
           <span className="publishing-queue-meta">
             <Badge tone={statusTone(post.status)}>{post.status}</Badge>
             <span>{post.platform}</span>
-            {isOverdue ? <span className="publishing-overdue">Awaiting publishing worker</span> : null}
-            {post.publishFailureReason ? <span className="publishing-failed">Last attempt: {humanizeFailure(post.publishFailureReason)}</span> : null}
+            {isOverdue && !post.publishFailureReason ? <span className="publishing-overdue">Awaiting publishing worker</span> : null}
+            {post.publishFailureReason === "OutcomeUnknown" ? (
+              <span className="publishing-attention">Needs attention · outcome unknown</span>
+            ) : post.publishFailureReason ? (
+              <span className="publishing-failed">Needs attention · {humanizeFailure(post.publishFailureReason)}</span>
+            ) : null}
           </span>
         </span>
       </button>
@@ -259,8 +263,16 @@ function PostDetail({
 
       {post.publishFailureReason ? (
         <div className="publishing-failure" role="alert">
-          <strong>Publishing has not completed.</strong>
-          <span>The latest attempt reported: {humanizeFailure(post.publishFailureReason)}. The post remains scheduled and the worker retries due posts.</span>
+          <strong>
+            {post.publishFailureReason === "OutcomeUnknown"
+              ? "The platform did not confirm the outcome."
+              : "This post needs attention."}
+          </strong>
+          <span>
+            {post.publishFailureReason === "OutcomeUnknown"
+              ? `The publish request reached ${post.platform} but the outcome could not be confirmed. The post may already be posted — check the account, then reschedule to try again.`
+              : `Last attempt: ${humanizeFailure(post.publishFailureReason)}. The post is held from retry — fix the issue and reschedule to try again.`}
+          </span>
         </div>
       ) : null}
 
@@ -533,11 +545,17 @@ function PublishingWorkspaceForWorkspace({ workspaceId }: { workspaceId: string 
       } else {
         setView("Scheduled");
         setAnnouncement(null);
-        setError(
-          result.failureReason
-            ? `The publish attempt did not complete: ${humanizeFailure(result.failureReason)}. The post remains scheduled and the worker will retry due posts.`
-            : "The publish attempt did not complete. The post remains scheduled and the worker will retry due posts.",
-        );
+        if (result.failureReason === "OutcomeUnknown") {
+          setError(
+            `The publish request reached ${result.post.platform} but the outcome could not be confirmed. The post may already be posted — check the connected account, then reschedule to try again.`,
+          );
+        } else {
+          setError(
+            result.failureReason
+              ? `The publish attempt did not complete: ${humanizeFailure(result.failureReason)}. The post is held from retry — fix the issue and reschedule to try again.`
+              : "The publish attempt did not complete. The post is held from retry — fix the issue and reschedule to try again.",
+          );
+        }
       }
     } catch (publishError) {
       setError(errorMessage(publishError));
@@ -596,6 +614,7 @@ function PublishingWorkspaceForWorkspace({ workspaceId }: { workspaceId: string 
               <option value="">All platforms</option>
               <option value="LinkedIn">LinkedIn</option>
               <option value="X">X</option>
+              <option value="Facebook">Facebook</option>
             </select>
           </label>
           {view === "Scheduled" ? (

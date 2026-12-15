@@ -12,6 +12,8 @@ public sealed class SocialPlatformOptions
     public LinkedInOptions LinkedIn { get; set; } = new();
 
     public XOptions X { get; set; } = new();
+
+    public FacebookOptions Facebook { get; set; } = new();
 }
 
 public class SocialPlatformClientOptions
@@ -90,4 +92,46 @@ public sealed class XOptions : SocialPlatformClientOptions
     /// </summary>
     public string MetricsEndpoint { get; set; } =
         "https://api.twitter.com/2/tweets";
+}
+
+public sealed class FacebookOptions : SocialPlatformClientOptions
+{
+    public const string SectionName = "Social:Facebook";
+
+    public string AuthorizationEndpoint { get; set; } =
+        "https://www.facebook.com/v23.0/dialog/oauth";
+
+    public string TokenEndpoint { get; set; } =
+        "https://graph.facebook.com/v23.0/oauth/access_token";
+
+    /// <summary>
+    /// Returns the connected user's identity. The Pages this user manages are
+    /// read through <see cref="AccountsEndpoint"/>, since the stored account
+    /// identifier is the Page id a post is published to.
+    /// </summary>
+    public string ProfileEndpoint { get; set; } =
+        "https://graph.facebook.com/v23.0/me";
+
+    /// <summary>
+    /// Returns the Pages the connected user can publish to, along with the
+    /// per-Page access token needed for feed publishing. The connection flow
+    /// stores one Page as the social account; multi-page selection is a future
+    /// extension that would ask the user before storing which one.
+    /// </summary>
+    public string AccountsEndpoint { get; set; } =
+        "https://graph.facebook.com/v23.0/me/accounts";
+
+    /// <summary>
+    /// Pages feed endpoint. The Page id is appended per request so one option
+    /// serves every connected Page.
+    /// </summary>
+    public string PublishEndpoint { get; set; } =
+        "https://graph.facebook.com/v23.0";
+
+    /// <summary>
+    /// Post-level insights are read as <c>/{post_id}/insights</c>. The Page
+    /// token stored at connection time is required.
+    /// </summary>
+    public string MetricsEndpoint { get; set; } =
+        "https://graph.facebook.com/v23.0";
 }

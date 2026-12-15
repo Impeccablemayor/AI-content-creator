@@ -8,6 +8,32 @@ import { ApiClientError } from "@/lib/api/client";
 import { queryKeys } from "@/lib/api/query-keys";
 import { workspaceApi } from "@/lib/api/workspaces";
 import type { IconName } from "@/components/ui/icon";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { CommandPalette, openCommandPalette } from "@/components/shell/command-palette";
+
+function CommandTrigger() {
+  const [modifier, setModifier] = useState("Ctrl");
+  useEffect(() => {
+    if (typeof navigator !== "undefined" && /mac/i.test(navigator.platform)) {
+      setModifier("⌘");
+    }
+  }, []);
+  return (
+    <button
+      type="button"
+      className="command-trigger"
+      onClick={openCommandPalette}
+      aria-label="Open command menu"
+    >
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-3.5-3.5" />
+      </svg>
+      <span>Search</span>
+      <span className="command-trigger-kbd">{modifier}K</span>
+    </button>
+  );
+}
 import { Icon } from "@/components/ui/icon";
 import { Button, Dialog, ErrorState, Field, IconButton, Input } from "@/components/ui/primitives";
 import { useSession } from "@/components/session/session-provider";
@@ -445,7 +471,7 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="app-frame">
-      <aside className="app-rail" aria-label="Application sidebar">
+      <aside className="app-rail motion-fade-in" aria-label="Application sidebar">
         <div className="brand-lockup">
           <span className="brand-mark" aria-hidden="true">MX</span>
           <span>
@@ -464,18 +490,21 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
       </aside>
       <MobileNavigation pathname={pathname} workspaceId={session.workspaceId} />
       <div className="app-main">
-        <header className="app-topbar">
+        <header className="app-topbar motion-fade-down">
           <div className="topbar-context">
             <span>MAYORX</span>
             <span aria-hidden="true">/</span>
             <strong>{pageTitle}</strong>
           </div>
           <div className="topbar-account">
+            <CommandTrigger />
+            <ThemeToggle />
             <span className="topbar-account-label">{session.user.email}</span>
           </div>
         </header>
-        <div className="app-content">{children}</div>
+        <div key={pathname} className="app-content motion-fade-up">{children}</div>
       </div>
+      <CommandPalette />
     </div>
   );
 }

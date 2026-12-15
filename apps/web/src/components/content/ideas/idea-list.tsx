@@ -115,6 +115,7 @@ export function IdeaList({
             <option value="">All platforms</option>
             <option value="LinkedIn">LinkedIn</option>
             <option value="X">X</option>
+            <option value="Facebook">Facebook</option>
           </select>
         </div>
         <div className="ideas-filter">

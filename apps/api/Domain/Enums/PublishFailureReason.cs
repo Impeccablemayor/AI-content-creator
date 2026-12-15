@@ -5,9 +5,11 @@ namespace Api.Domain.Enums;
 /// </summary>
 /// <remarks>
 /// A failure never changes the post's status. The post stays
-/// <see cref="ContentPostStatus.Scheduled"/> and is retried when its claim
-/// expires, so this records *why* the last attempt failed rather than acting as
-/// a new lifecycle state.
+/// <see cref="ContentPostStatus.Scheduled"/> with this reason set, and the
+/// non-null reason parks the post: the scheduling store excludes rows with a
+/// reason from <c>FindDueAsync</c> and <c>TryClaimAsync</c>, so the post is
+/// not retried until the user reschedules, cancels or invokes publish-now,
+/// each of which clears the reason atomically.
 /// </remarks>
 public enum PublishFailureReason
 {
@@ -51,5 +53,13 @@ public enum PublishFailureReason
     PublishClaimLost = 11,
 
     /// <summary>The post was not in a publishable state when the attempt ran.</summary>
-    ContentPostNotScheduled = 12
+    ContentPostNotScheduled = 12,
+
+    /// <summary>
+    /// A publish attempt reached the platform but the response did not confirm
+    /// whether the post was created. The attempt marker stays set so the post
+    /// is not retried automatically: the user must check the account and either
+    /// reschedule or cancel. See <c>PublishAttemptStartedAt</c> on the row.
+    /// </summary>
+    OutcomeUnknown = 13
 }

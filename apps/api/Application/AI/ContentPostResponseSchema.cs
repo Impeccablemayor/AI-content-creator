@@ -18,7 +18,7 @@ public static class ContentPostResponseSchema
                 platform = new
                 {
                     type = "string",
-                    @enum = new[] { "LinkedIn", "X" }
+                    @enum = new[] { "LinkedIn", "X", "Facebook" }
                 },
                 content = new { type = "string" },
                 hook = new { type = "string" },

@@ -136,13 +136,13 @@ function SectionHeader({
   headingId?: string;
 }) {
   return (
-    <div className="mb-6 flex flex-wrap items-start justify-between gap-4 border-b border-[#d7d2c8] pb-4">
+    <div className="mb-6 flex flex-wrap items-start justify-between gap-4 border-b border-[var(--border-2)] pb-4">
       <div>
         <p className="eyebrow">FOUNDATION / {index}</p>
-        <h2 id={headingId} className="mt-2 text-xl font-medium tracking-[-0.04em] text-[#2d2b26]">
+        <h2 id={headingId} className="mt-2 text-xl font-medium tracking-[-0.04em] text-[var(--text-1)]">
           {title}
         </h2>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-[#706d66]">{description}</p>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--text-3)]">{description}</p>
       </div>
       {status ? <Badge tone={status.tone}>{status.label}</Badge> : null}
     </div>
@@ -193,18 +193,18 @@ function PillarEditor({
   }
 
   return (
-    <article className="border-b border-[#e3ded4] py-5 last:border-b-0">
+    <article className="border-b border-[var(--border-1)] py-5 last:border-b-0">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-base font-medium tracking-[-0.025em] text-[#302e29]">
+            <h3 className="text-base font-medium tracking-[-0.025em] text-[var(--text-1)]">
               {pillar.name}
             </h3>
             <Badge tone={pillar.isActive ? "positive" : "neutral"}>
               {pillar.isActive ? "Active" : "Inactive"}
             </Badge>
           </div>
-          <p className="mt-1 text-xs text-[#77736a]">
+          <p className="mt-1 text-xs text-[var(--text-3)]">
             {pillar.ideaCount} {pillar.ideaCount === 1 ? "idea" : "ideas"} · weight{" "}
             {pillar.weight}
           </p>
@@ -281,10 +281,10 @@ function PillarEditor({
             Delete
           </Button>
           {update.isSuccess ? (
-            <span className="text-xs text-[#557153]" role="status">Pillar saved.</span>
+            <span className="text-xs text-[var(--positive)]" role="status">Pillar saved.</span>
           ) : null}
           {update.isError || remove.isError ? (
-            <span className="text-xs text-[#914a42]" role="alert">
+            <span className="text-xs text-[var(--danger)]" role="alert">
               {errorMessage(update.error ?? remove.error)}
             </span>
           ) : null}
@@ -335,7 +335,7 @@ function StrategyWorkspace({ workspaceId }: { workspaceId: string }) {
       <header className="ideas-page-heading">
         <div>
           <p className="eyebrow">WORKSPACE / STRATEGY</p>
-          <h1 className="mt-3 text-[clamp(34px,4.1vw,58px)] font-medium leading-[1.02] tracking-[-0.065em] text-[#22211d]">
+          <h1 className="mt-3 text-[clamp(34px,4.1vw,58px)] font-medium leading-[1.02] tracking-[-0.065em] text-[var(--text-1)]">
             Give every idea a reason.
           </h1>
           <p className="ideas-page-intro">
@@ -343,18 +343,18 @@ function StrategyWorkspace({ workspaceId }: { workspaceId: string }) {
             Changes are saved to the active workspace.
           </p>
         </div>
-        <div className="grid gap-0 border-t border-[#e1ddd4] sm:grid-cols-3">
+        <div className="grid gap-0 border-t border-[var(--border-2)] sm:grid-cols-3">
           {[
             { index: "01", label: "Brand", status: brandStatus },
             { index: "02", label: "Audience", status: audienceStatus },
             { index: "03", label: "Strategy", status: strategyStatus },
           ].map(({ index, label, status }) => (
             <div
-              className="flex items-center justify-between border-b border-[#e1ddd4] py-3 sm:mr-5 sm:border-b-0 sm:border-r sm:pr-5"
+              className="flex items-center justify-between border-b border-[var(--border-2)] py-3 sm:mr-5 sm:border-b-0 sm:border-r sm:pr-5"
               key={label}
             >
-              <span className="text-xs text-[#625e56]">
-                <span className="mr-2 font-mono text-[10px] text-[#969186]">{index}</span>
+              <span className="text-xs text-[var(--text-2)]">
+                <span className="mr-2 font-mono text-[10px] text-[var(--text-3)]">{index}</span>
                 {label}
               </span>
               <Badge tone={status.tone}>{status.label}</Badge>
@@ -373,7 +373,7 @@ function StrategyWorkspace({ workspaceId }: { workspaceId: string }) {
             headingId={`${brandId}-heading`}
           />
           {brand.isPending ? (
-            <p className="text-sm text-[#77736a]" role="status">Loading brand profile…</p>
+            <p className="text-sm text-[var(--text-3)]" role="status">Loading brand profile…</p>
           ) : brand.isError && !brandMissing ? (
             <ErrorState message={errorMessage(brand.error)} onRetry={() => void brand.refetch()} />
           ) : (
@@ -407,7 +407,7 @@ function StrategyWorkspace({ workspaceId }: { workspaceId: string }) {
           )}
         </section>
 
-        <section aria-labelledby={`${audienceId}-heading`} className="border-t border-[#d7d2c8] pt-8">
+        <section aria-labelledby={`${audienceId}-heading`} className="border-t border-[var(--border-2)] pt-8">
           <SectionHeader
             index="02"
             title="Audience profile"
@@ -416,7 +416,7 @@ function StrategyWorkspace({ workspaceId }: { workspaceId: string }) {
             headingId={`${audienceId}-heading`}
           />
           {audience.isPending ? (
-            <p className="text-sm text-[#77736a]" role="status">Loading audience profile…</p>
+            <p className="text-sm text-[var(--text-3)]" role="status">Loading audience profile…</p>
           ) : audience.isError && !audienceMissing ? (
             <ErrorState message={errorMessage(audience.error)} onRetry={() => void audience.refetch()} />
           ) : (
@@ -450,7 +450,7 @@ function StrategyWorkspace({ workspaceId }: { workspaceId: string }) {
           )}
         </section>
 
-        <section aria-labelledby={`${strategyId}-heading`} className="border-t border-[#d7d2c8] pt-8">
+        <section aria-labelledby={`${strategyId}-heading`} className="border-t border-[var(--border-2)] pt-8">
           <SectionHeader
             index="03"
             title="Content strategy"
@@ -459,7 +459,7 @@ function StrategyWorkspace({ workspaceId }: { workspaceId: string }) {
             headingId={`${strategyId}-heading`}
           />
           {strategy.isPending ? (
-            <p className="text-sm text-[#77736a]" role="status">Loading content strategy…</p>
+            <p className="text-sm text-[var(--text-3)]" role="status">Loading content strategy…</p>
           ) : strategy.isError && !strategyMissing ? (
             <ErrorState message={errorMessage(strategy.error)} onRetry={() => void strategy.refetch()} />
           ) : (
@@ -505,7 +505,7 @@ function StrategyWorkspace({ workspaceId }: { workspaceId: string }) {
           )}
         </section>
 
-        <section aria-labelledby={`${pillarId}-heading`} className="border-t border-[#d7d2c8] pt-8">
+        <section aria-labelledby={`${pillarId}-heading`} className="border-t border-[var(--border-2)] pt-8">
           <SectionHeader
             index="04"
             title="Content pillars"
@@ -516,7 +516,7 @@ function StrategyWorkspace({ workspaceId }: { workspaceId: string }) {
             <ErrorState message={errorMessage(pillars.error)} onRetry={() => void pillars.refetch()} />
           ) : null}
           {pillars.isPending ? (
-            <p className="text-sm text-[#77736a]" role="status">Loading content pillars…</p>
+            <p className="text-sm text-[var(--text-3)]" role="status">Loading content pillars…</p>
           ) : null}
           {pillars.isSuccess && pillars.data.length === 0 ? (
             <EmptyState
@@ -528,11 +528,11 @@ function StrategyWorkspace({ workspaceId }: { workspaceId: string }) {
             <PillarEditor key={pillar.id} workspaceId={workspaceId} pillar={pillar} />
           ))}
           <form
-            className="mt-7 grid gap-x-6 gap-y-5 border-t border-[#e3ded4] pt-6 md:grid-cols-2"
+            className="mt-7 grid gap-x-6 gap-y-5 border-t border-[var(--border-1)] pt-6 md:grid-cols-2"
             onSubmit={saveNewPillar}
             aria-labelledby={`${pillarId}-heading`}
           >
-            <h3 className="md:col-span-2 text-base font-medium text-[#302e29]">
+            <h3 className="md:col-span-2 text-base font-medium text-[var(--text-1)]">
               Add a pillar
             </h3>
             <Field label="Pillar name" htmlFor={`${pillarId}-name`}>
@@ -552,19 +552,19 @@ function StrategyWorkspace({ workspaceId }: { workspaceId: string }) {
                 Add content pillar
               </Button>
               {audience.data ? (
-                <span className="text-xs text-[#77736a]">
+                <span className="text-xs text-[var(--text-3)]">
                   New pillar will target the configured audience profile.
                 </span>
               ) : (
-                <span className="text-xs text-[#77736a]">
+                <span className="text-xs text-[var(--text-3)]">
                   No audience is configured; the pillar will be created without an audience link.
                 </span>
               )}
               {createPillar.isSuccess ? (
-                <span className="text-xs text-[#557153]" role="status">Pillar added.</span>
+                <span className="text-xs text-[var(--positive)]" role="status">Pillar added.</span>
               ) : null}
               {createPillar.isError ? (
-                <span className="text-xs text-[#914a42]" role="alert">{errorMessage(createPillar.error)}</span>
+                <span className="text-xs text-[var(--danger)]" role="alert">{errorMessage(createPillar.error)}</span>
               ) : null}
             </div>
           </form>

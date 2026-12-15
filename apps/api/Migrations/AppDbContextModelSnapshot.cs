@@ -411,6 +411,9 @@ namespace api.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
+                    b.Property<DateTime?>("PublishAttemptStartedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime?>("PublishClaimedAt")
                         .HasColumnType("timestamp with time zone");
 

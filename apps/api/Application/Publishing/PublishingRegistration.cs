@@ -40,6 +40,13 @@ public static class PublishingRegistration
                 "X OAuth configuration is incomplete or invalid. Provide ClientId, ClientSecret, a valid RedirectUri, at least one scope, and absolute HTTPS endpoints, or leave the platform unconfigured.")
             .ValidateOnStart();
 
+        services.AddOptions<FacebookOptions>()
+            .Bind(configuration.GetSection(FacebookOptions.SectionName))
+            .Validate(
+                SocialPlatformProviderRegistrationRules.IsValidFacebook,
+                "Facebook OAuth configuration is incomplete or invalid. Provide ClientId, ClientSecret, a valid RedirectUri, at least one scope, and absolute HTTPS endpoints, or leave the platform unconfigured.")
+            .ValidateOnStart();
+
         services.AddHttpClient<LinkedInSocialPlatformPublisher>((serviceProvider, client) =>
                 ConfigureClient(
                     client,
@@ -52,8 +59,15 @@ public static class PublishingRegistration
                     serviceProvider.GetRequiredService<IOptions<XOptions>>().Value))
             .ConfigurePrimaryHttpMessageHandler(Ipv4PreferredHttpConnection.CreateHandler);
 
+        services.AddHttpClient<FacebookSocialPlatformPublisher>((serviceProvider, client) =>
+                ConfigureClient(
+                    client,
+                    serviceProvider.GetRequiredService<IOptions<FacebookOptions>>().Value))
+            .ConfigurePrimaryHttpMessageHandler(Ipv4PreferredHttpConnection.CreateHandler);
+
         services.AddScoped<ISocialPlatformPublisher, LinkedInSocialPlatformPublisher>();
         services.AddScoped<ISocialPlatformPublisher, XSocialPlatformPublisher>();
+        services.AddScoped<ISocialPlatformPublisher, FacebookSocialPlatformPublisher>();
 
         services.AddScoped<ISocialPlatformPublisherResolver, SocialPlatformPublisherResolver>();
         services.AddScoped<IScheduledPostPublishService, ScheduledPostPublishService>();

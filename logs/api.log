@@ -1,0 +1,11 @@
+Using launch settings from apps\api\Properties\launchSettings.json...
+info: api[0]
+      AI provider configured: Groq; implementation: OpenAiProvider; model: openai/gpt-oss-20b; API key configured: True
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://localhost:5025
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: C:\Users\Mayor\Documents\projects\AI content creator\apps\api

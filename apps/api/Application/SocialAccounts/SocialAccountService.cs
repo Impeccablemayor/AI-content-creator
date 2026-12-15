@@ -120,7 +120,11 @@ public sealed class SocialAccountService : ISocialAccountService
             cancellationToken);
         var profile = await provider.GetProfileAsync(tokens.AccessToken, cancellationToken);
 
-        var encryptedAccessToken = _protector.ProtectAccessToken(tokens.AccessToken);
+        // When the profile carries an account-scoped token (for example a
+        // Facebook Page token), that is what gets stored. The user token from
+        // the exchange is only used for the profile call above.
+        var tokenToStore = profile.PageAccessToken ?? tokens.AccessToken;
+        var encryptedAccessToken = _protector.ProtectAccessToken(tokenToStore);
         var encryptedRefreshToken = tokens.RefreshToken is null
             ? null
             : _protector.ProtectRefreshToken(tokens.RefreshToken);
@@ -254,7 +258,7 @@ public sealed class SocialAccountService : ISocialAccountService
         if (!SocialPlatformParser.TryParse(platform, out var parsed))
         {
             throw new UnsupportedSocialPlatformException(
-                $"'{platform}' is not a supported social platform. Supported platforms are LinkedIn and X.");
+                $"'{platform}' is not a supported social platform. Supported platforms are LinkedIn, X, and Facebook.");
         }
 
         return parsed;

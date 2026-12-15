@@ -378,11 +378,12 @@ public sealed class SocialPlatformProviderTests
     [InlineData("x", true, ContentPlatform.X)]
     [InlineData("X", true, ContentPlatform.X)]
     [InlineData("  linkedin  ", true, ContentPlatform.LinkedIn)]
-    [InlineData("facebook", false, null)]
+    [InlineData("facebook", true, ContentPlatform.Facebook)]
+    [InlineData("Facebook", true, ContentPlatform.Facebook)]
     [InlineData("instagram", false, null)]
     [InlineData("", false, null)]
     [InlineData(null, false, null)]
-    public void Only_linkedin_and_x_parse_as_supported_platforms(
+    public void Supported_platforms_parse_case_insensitively(
         string? value,
         bool expected,
         ContentPlatform? expectedPlatform)

@@ -34,6 +34,17 @@ public sealed class ContentPost
     /// </summary>
     public DateTime? PublishClaimedAt { get; set; }
 
+    /// <summary>
+    /// Write-ahead marker set the instant before a publish request leaves the
+    /// worker, so a crash between the platform call and the status write cannot
+    /// cause a second attempt. Cleared on a confirmed terminal result
+    /// (published, or a failure that proves the platform did not accept it) and
+    /// also on any user-initiated schedule change. A row with this set is
+    /// excluded from <see cref="Api.Application.Scheduling.IScheduledPostStore.FindDueAsync"/>
+    /// and must be resolved by the user before it is published again.
+    /// </summary>
+    public DateTime? PublishAttemptStartedAt { get; set; }
+
     /// <summary>When the post was successfully published.</summary>
     public DateTime? PublishedAt { get; set; }
 

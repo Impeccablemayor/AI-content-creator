@@ -148,6 +148,107 @@ public sealed class LinkedInSocialPlatformPublisher : OAuthSocialPlatformPublish
     }
 }
 
+/// <summary>
+/// Publishes to a Facebook Page feed. The Page id is the stored
+/// PlatformAccountId, and the Page access token was captured at connection
+/// time and is passed in as the bearer token.
+/// </summary>
+/// <remarks>
+/// Facebook's Graph API takes the Page token as a bearer header, so the
+/// standard OAuth bearer pattern used by LinkedIn and X still applies. The
+/// Page id is appended to the publish endpoint per request since one base
+/// serves every connected Page.
+/// </remarks>
+public sealed class FacebookSocialPlatformPublisher : ISocialPlatformPublisher
+{
+    private readonly HttpClient _client;
+    private readonly FacebookOptions _options;
+
+    public FacebookSocialPlatformPublisher(HttpClient client, IOptions<FacebookOptions> options)
+    {
+        ArgumentNullException.ThrowIfNull(client);
+        ArgumentNullException.ThrowIfNull(options);
+        _client = client;
+        _options = options.Value;
+    }
+
+    public ContentPlatform Platform => ContentPlatform.Facebook;
+
+    public bool IsConfigured => _options.IsFullyConfigured;
+
+    public async Task<SocialPublishResult> PublishAsync(
+        string accessToken,
+        SocialPublishRequest request,
+        CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(accessToken);
+        ArgumentNullException.ThrowIfNull(request);
+
+        if (string.IsNullOrWhiteSpace(request.Text))
+        {
+            throw new SocialProviderRequestException(
+                "The content post has no publishable text.");
+        }
+
+        if (string.IsNullOrWhiteSpace(request.PlatformAccountId))
+        {
+            throw new SocialProviderRequestException(
+                "Facebook publishing requires a Page identifier on the stored account.");
+        }
+
+        var endpoint =
+            $"{_options.PublishEndpoint.TrimEnd('/')}/{Uri.EscapeDataString(request.PlatformAccountId)}/feed";
+
+        using var message = new HttpRequestMessage(HttpMethod.Post, endpoint)
+        {
+            Content = new StringContent(
+                $$"""{ "message": {{JsonSerializer.Serialize(request.Text)}} }""",
+                Encoding.UTF8,
+                "application/json")
+        };
+        message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        message.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+
+        using var response = await _client.SendAsync(message, cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            throw SocialProviderHttpFailures.FromStatusCode(
+                response.StatusCode,
+                SocialProviderOperation.Publish,
+                Platform);
+        }
+
+        JsonDocument document;
+        try
+        {
+            await using var body = await response.Content.ReadAsStreamAsync(cancellationToken);
+            document = await JsonDocument.ParseAsync(body, cancellationToken: cancellationToken);
+        }
+        catch (JsonException)
+        {
+            throw new SocialProviderRequestException(
+                "The social platform returned a success response that could not be read as JSON.");
+        }
+
+        using (document)
+        {
+            var root = document.RootElement;
+            if (!root.TryGetProperty("id", out var id) ||
+                id.ValueKind != JsonValueKind.String ||
+                string.IsNullOrWhiteSpace(id.GetString()))
+            {
+                throw new SocialProviderRequestException(
+                    "Facebook did not return a post identifier for the published content.");
+            }
+
+            var postId = id.GetString()!;
+            // Facebook's feed post ids come as "{pageId}_{postId}"; the public
+            // permalink uses that form directly.
+            return new SocialPublishResult(postId, $"https://www.facebook.com/{postId}");
+        }
+    }
+}
+
 public sealed class XSocialPlatformPublisher : OAuthSocialPlatformPublisher
 {
     private readonly XOptions _options;

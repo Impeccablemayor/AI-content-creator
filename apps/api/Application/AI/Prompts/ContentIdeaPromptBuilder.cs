@@ -56,6 +56,8 @@ public sealed class ContentIdeaPromptBuilder
                     "Professional insight, career and technical lessons, educational storytelling, industry observations, useful frameworks, substantive discussion.",
                 ContentPlatform.X =>
                     "Concise insights, strong hooks, opinions, observations, short thread concepts, conversational writing, technical insights.",
+                ContentPlatform.Facebook =>
+                    "Conversational Page posts, short narratives, community-building prompts, timely observations, lessons that invite comments and shares.",
                 _ => string.Empty
             },
             hashtagGuidance = platform switch
@@ -64,6 +66,8 @@ public sealed class ContentIdeaPromptBuilder
                     "Prefer 0-3 highly relevant hashtags; follow the workspace hashtag strategy.",
                 ContentPlatform.X =>
                     "Prefer 0-1 highly relevant hashtag; follow the workspace hashtag strategy.",
+                ContentPlatform.Facebook =>
+                    "Prefer 0-3 highly relevant hashtags; follow the workspace hashtag strategy.",
                 _ => string.Empty
             },
             requestedCount = count,

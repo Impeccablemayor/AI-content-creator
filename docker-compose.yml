@@ -8,7 +8,9 @@ services:
       POSTGRES_USER: mayorx
       POSTGRES_PASSWORD: mayorx_dev_password
     ports:
-      - "5432:5432"
+      # Override MAYORX_POSTGRES_PORT in the repository-root .env when a local
+      # PostgreSQL install already owns 5432.
+      - "${MAYORX_POSTGRES_PORT:-5432}:5432"
     volumes:
       - mayorx_postgres_data:/var/lib/postgresql/data
     healthcheck:

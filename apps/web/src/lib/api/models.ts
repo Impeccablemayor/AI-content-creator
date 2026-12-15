@@ -46,7 +46,7 @@ export interface Workspace {
   role: string;
 }
 
-export type ContentPlatform = "LinkedIn" | "X";
+export type ContentPlatform = "LinkedIn" | "X" | "Facebook";
 export type ContentIdeaStatus = "Suggested" | "Approved" | "Rejected" | "Used" | "Archived";
 export type ContentPostStatus = "Draft" | "Approved" | "Scheduled" | "Published" | "Rejected";
 export type ContentType =

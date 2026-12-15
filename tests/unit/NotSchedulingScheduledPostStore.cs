@@ -72,6 +72,14 @@ internal sealed class NotSchedulingScheduledPostStore : IScheduledPostStore
         DateTime claimedAt,
         PublishFailureReason reason,
         DateTime failedAt,
+        bool clearAttemptMarker,
+        CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
+    public Task<bool> TryBeginPublishAttemptAsync(
+        Guid contentPostId,
+        DateTime claimedAt,
+        DateTime attemptStartedAt,
         CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 }
@@ -144,6 +152,14 @@ internal sealed class SchedulingSucceedsScheduledPostStore : IScheduledPostStore
         DateTime claimedAt,
         PublishFailureReason reason,
         DateTime failedAt,
+        bool clearAttemptMarker,
+        CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
+    public Task<bool> TryBeginPublishAttemptAsync(
+        Guid contentPostId,
+        DateTime claimedAt,
+        DateTime attemptStartedAt,
         CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 }

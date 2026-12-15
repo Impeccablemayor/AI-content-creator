@@ -59,6 +59,7 @@ public sealed class ContentEvaluationPromptBuilder
             {
                 ContentPlatform.LinkedIn => new { maxContentCharacters = 3000 },
                 ContentPlatform.X => new { maxContentCharacters = 280 },
+                ContentPlatform.Facebook => new { maxContentCharacters = 2200 },
                 _ => throw new ArgumentOutOfRangeException(nameof(post))
             },
             postToEvaluate = new

@@ -35,10 +35,19 @@ public static class SocialPlatformProviderRegistration
                 "X OAuth configuration is incomplete or invalid. Provide ClientId, ClientSecret, a valid RedirectUri, at least one scope, and absolute HTTPS endpoints, or leave the platform unconfigured.")
             .ValidateOnStart();
 
+        services.AddOptions<FacebookOptions>()
+            .Bind(configuration.GetSection(FacebookOptions.SectionName))
+            .Validate(
+                SocialPlatformProviderRegistrationRules.IsValidFacebook,
+                "Facebook OAuth configuration is incomplete or invalid. Provide ClientId, ClientSecret, a valid RedirectUri, at least one scope, and absolute HTTPS endpoints, or leave the platform unconfigured.")
+            .ValidateOnStart();
+
         services.AddSingleton(serviceProvider =>
             serviceProvider.GetRequiredService<IOptions<LinkedInOptions>>().Value);
         services.AddSingleton(serviceProvider =>
             serviceProvider.GetRequiredService<IOptions<XOptions>>().Value);
+        services.AddSingleton(serviceProvider =>
+            serviceProvider.GetRequiredService<IOptions<FacebookOptions>>().Value);
 
         services.AddHttpClient<LinkedInSocialPlatformProvider>((serviceProvider, client) =>
                 ConfigureClient(
@@ -52,10 +61,18 @@ public static class SocialPlatformProviderRegistration
                     serviceProvider.GetRequiredService<IOptions<XOptions>>().Value))
             .ConfigurePrimaryHttpMessageHandler(Ipv4PreferredHttpConnection.CreateHandler);
 
+        services.AddHttpClient<FacebookSocialPlatformProvider>((serviceProvider, client) =>
+                ConfigureClient(
+                    client,
+                    serviceProvider.GetRequiredService<IOptions<FacebookOptions>>().Value))
+            .ConfigurePrimaryHttpMessageHandler(Ipv4PreferredHttpConnection.CreateHandler);
+
         services.AddScoped<ISocialPlatformProvider>(serviceProvider =>
             serviceProvider.GetRequiredService<LinkedInSocialPlatformProvider>());
         services.AddScoped<ISocialPlatformProvider>(serviceProvider =>
             serviceProvider.GetRequiredService<XSocialPlatformProvider>());
+        services.AddScoped<ISocialPlatformProvider>(serviceProvider =>
+            serviceProvider.GetRequiredService<FacebookSocialPlatformProvider>());
 
         services.AddScoped<ISocialPlatformProviderResolver, SocialPlatformProviderResolver>();
         services.AddScoped<ISocialOAuthStateStore, DistributedSocialOAuthStateStore>();
